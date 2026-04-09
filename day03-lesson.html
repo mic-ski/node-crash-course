@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day03-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-3--working-with-files-and-paths">Day 3 — Working with Files and Paths</h1>
+<p><strong>Day goal:</strong> Use Node's built-in <code>fs</code> and <code>path</code> modules to read and write files, and build file paths safely.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Day 2 taught you how modules work and how to <code>require()</code> them. Today you use that skill to load two of Node's most important built-in modules. File handling is fundamental — servers read config files, write logs, and store data. You'll also get your first taste of async code (callbacks), which Day 4 will expand on.</p>
+<hr>
+<h2 id="1-built-in-modules">1. Built-in Modules</h2>
+<p>Node.js ships with a set of <strong>built-in modules</strong> — ready-to-use tools you load with <code>require()</code>, no install needed.</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fs</code></td>
+<td>File system — read, write, delete files</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>Build and inspect file paths safely</td>
+</tr>
+<tr>
+<td><code>http</code></td>
+<td>Create HTTP servers (Day 5)</td>
+</tr>
+<tr>
+<td><code>os</code></td>
+<td>Info about the operating system</td>
+</tr>
+</tbody>
+</table>
+<p>You load them the same way as your own modules — just without <code>./</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);     <span class="hljs-comment">// built-in: no "./"</span>
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>); <span class="hljs-comment">// built-in: no "./"</span>
+<span class="hljs-keyword">const</span> math = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./mymath"</span>); <span class="hljs-comment">// your own file: needs "./"</span>
+</div></code></pre>
+<hr>
+<h2 id="2-the-path-module">2. The <code>path</code> Module</h2>
+<p>File paths look different on Windows (<code>\</code>) vs Mac/Linux (<code>/</code>). The <code>path</code> module handles this for you automatically.</p>
+<p><strong>Run:</strong> <code>node day-03/01-path-basics.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-path-basics.js</span>
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-comment">// path.join() — builds a path from parts, using the right separator</span>
+<span class="hljs-keyword">const</span> filePath = path.join(<span class="hljs-string">"data"</span>, <span class="hljs-string">"notes"</span>, <span class="hljs-string">"hello.txt"</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Joined path:"</span>, filePath);
+<span class="hljs-comment">// Windows → data\notes\hello.txt</span>
+<span class="hljs-comment">// Mac/Linux → data/notes/hello.txt</span>
+
+<span class="hljs-comment">// path.basename() — just the filename</span>
+<span class="hljs-keyword">const</span> full = <span class="hljs-string">"/users/michal/projects/notes.txt"</span>;
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Basename:"</span>, path.basename(full));             <span class="hljs-comment">// → notes.txt</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"No extension:"</span>, path.basename(full, <span class="hljs-string">".txt"</span>)); <span class="hljs-comment">// → notes</span>
+
+<span class="hljs-comment">// path.extname() — file extension</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Extension:"</span>, path.extname(full));             <span class="hljs-comment">// → .txt</span>
+
+<span class="hljs-comment">// path.dirname() — folder part</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Directory:"</span>, path.dirname(full));             <span class="hljs-comment">// → /users/michal/projects</span>
+
+<span class="hljs-comment">// __dirname — absolute path of the folder this script is in</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"This file lives in:"</span>, __dirname);
+
+<span class="hljs-comment">// Best practice: use path.join + __dirname to get a reliable absolute path</span>
+<span class="hljs-keyword">const</span> safePath = path.join(__dirname, <span class="hljs-string">"sample.txt"</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Absolute path to sample.txt:"</span>, safePath);
+</div></code></pre>
+<p><strong>Why use <code>path.join()</code> instead of string concatenation?</strong><br>
+<code>&quot;data&quot; + &quot;/&quot; + &quot;file.txt&quot;</code> breaks on Windows. <code>path.join(&quot;data&quot;, &quot;file.txt&quot;)</code> works everywhere.</p>
+<hr>
+<h2 id="3-relative-vs-absolute-paths">3. Relative vs Absolute Paths</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Example</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relative</td>
+<td><code>&quot;./data/file.txt&quot;</code></td>
+<td>Relative to where you ran <code>node</code> from</td>
+</tr>
+<tr>
+<td>Absolute</td>
+<td><code>&quot;C:\projects\data\file.txt&quot;</code></td>
+<td>Full path, always unambiguous</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Problem with relative paths in Node:</strong><br>
+If you run <code>node scripts/read.js</code> from a parent folder, <code>&quot;./data/file.txt&quot;</code> resolves relative to that parent — not to where the script is. This can cause &quot;file not found&quot; errors.</p>
+<p><strong>Solution:</strong> Always use <code>path.join(__dirname, &quot;filename&quot;)</code> for files next to your script.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// Safe: always finds sample.txt next to THIS file, no matter where you run node from</span>
+<span class="hljs-keyword">const</span> filePath = path.join(__dirname, <span class="hljs-string">"sample.txt"</span>);
+</div></code></pre>
+<hr>
+<h2 id="4-reading-files-synchronous">4. Reading Files (Synchronous)</h2>
+<p>Synchronous means: <strong>pause everything, wait for the file, then continue</strong>.</p>
+<p><strong>Run:</strong> <code>node day-03/02-read-sync.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-read-sync.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> filePath = path.join(__dirname, <span class="hljs-string">"sample.txt"</span>);
+
+<span class="hljs-comment">// readFileSync returns the file content as a string</span>
+<span class="hljs-comment">// "utf8" = decode bytes as text (without it you get a Buffer — raw binary)</span>
+<span class="hljs-keyword">const</span> content = fs.readFileSync(filePath, <span class="hljs-string">"utf8"</span>);
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"File content:"</span>);
+<span class="hljs-built_in">console</span>.log(content);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Type of content:"</span>, <span class="hljs-keyword">typeof</span> content); <span class="hljs-comment">// → string</span>
+
+<span class="hljs-comment">// Split into lines — same idea as Python's .splitlines()</span>
+<span class="hljs-keyword">const</span> lines = content.split(<span class="hljs-string">"\n"</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"First line:"</span>, lines[<span class="hljs-number">0</span>]);
+</div></code></pre>
+<blockquote>
+<p><strong>Python analogy:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">with</span> open(<span class="hljs-string">"sample.txt"</span>, <span class="hljs-string">"r"</span>) <span class="hljs-keyword">as</span> f:
+    content = f.read()
+</div></code></pre>
+</blockquote>
+<hr>
+<h2 id="5-writing-files-synchronous">5. Writing Files (Synchronous)</h2>
+<p><strong>Run:</strong> <code>node day-03/03-write-sync.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-write-sync.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> outputPath = path.join(__dirname, <span class="hljs-string">"output.txt"</span>);
+
+<span class="hljs-comment">// writeFileSync creates the file if it doesn't exist, overwrites if it does</span>
+fs.writeFileSync(outputPath, <span class="hljs-string">"Hello from Node.js!\nThis was written by 03-write-sync.js\n"</span>);
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"File written to:"</span>, outputPath);
+
+<span class="hljs-comment">// Append instead of overwrite — use the flag "a"</span>
+fs.writeFileSync(outputPath, <span class="hljs-string">"Appended line.\n"</span>, { <span class="hljs-attr">flag</span>: <span class="hljs-string">"a"</span> });
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Line appended."</span>);
+
+<span class="hljs-comment">// Read back to confirm</span>
+<span class="hljs-keyword">const</span> result = fs.readFileSync(outputPath, <span class="hljs-string">"utf8"</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"File now contains:"</span>);
+<span class="hljs-built_in">console</span>.log(result);
+</div></code></pre>
+<p><strong>Syntax note:</strong> <code>{ flag: &quot;a&quot; }</code> is an <strong>options object</strong> — a plain <code>{}</code> object passed as a parameter to configure behavior. You'll see this pattern constantly in Node.</p>
+<hr>
+<h2 id="6-reading-files-asynchronous--callback-style">6. Reading Files (Asynchronous — Callback Style)</h2>
+<p>Asynchronous means: <strong>start the task, keep going, handle the result later</strong>.</p>
+<p><strong>Run:</strong> <code>node day-03/04-read-async.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-read-async.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> filePath = path.join(__dirname, <span class="hljs-string">"sample.txt"</span>);
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"1 — Before readFile"</span>);
+
+<span class="hljs-comment">// fs.readFile(path, encoding, callback)</span>
+<span class="hljs-comment">// The callback is a function Node calls when the file is ready</span>
+<span class="hljs-comment">// It receives: err (Error or null), data (file content as string)</span>
+fs.readFile(filePath, <span class="hljs-string">"utf8"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err, data</span>) </span>{
+  <span class="hljs-keyword">if</span> (err) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error:"</span>, err.message);
+    <span class="hljs-keyword">return</span>;
+  }
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"3 — File content:"</span>);
+  <span class="hljs-built_in">console</span>.log(data);
+});
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"2 — After readFile call (runs BEFORE file is ready!)"</span>);
+
+<span class="hljs-comment">// Output order: 1 → 2 → 3</span>
+<span class="hljs-comment">// Sync would be:  1 → file content → 2</span>
+</div></code></pre>
+<p><strong>Key concept:</strong> The function passed to <code>readFile</code> is called a <strong>callback</strong> — a function you hand to Node and say &quot;call this when you're done.&quot; Day 4 covers this in depth with Promises and <code>async/await</code>.</p>
+<hr>
+<h2 id="7-writing-files-asynchronous--callback-style">7. Writing Files (Asynchronous — Callback Style)</h2>
+<p><strong>Run:</strong> <code>node day-03/05-write-async.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 05-write-async.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> outputPath = path.join(__dirname, <span class="hljs-string">"async-output.txt"</span>);
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"1 — Starting async write"</span>);
+
+<span class="hljs-comment">// fs.writeFile(path, content, callback)</span>
+<span class="hljs-comment">// callback gets: err (null if success)</span>
+fs.writeFile(outputPath, <span class="hljs-string">"Written asynchronously!\n"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err</span>) </span>{
+  <span class="hljs-keyword">if</span> (err) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error:"</span>, err.message);
+    <span class="hljs-keyword">return</span>;
+  }
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"3 — File written to:"</span>, outputPath);
+
+  <span class="hljs-comment">// Common pattern: nest the next step inside the callback</span>
+  <span class="hljs-comment">// so you know the file exists before reading it</span>
+  fs.readFile(outputPath, <span class="hljs-string">"utf8"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err, data</span>) </span>{
+    <span class="hljs-keyword">if</span> (err) <span class="hljs-keyword">return</span>;
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"4 — Read back:"</span>, data);
+  });
+});
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"2 — After writeFile call (file not done yet!)"</span>);
+</div></code></pre>
+<hr>
+<h2 id="8-sync-vs-async--when-to-use-which">8. Sync vs Async — When to Use Which</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Sync</th>
+<th>Async</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Code style</td>
+<td>Simpler, top-to-bottom</td>
+<td>More complex (callbacks)</td>
+</tr>
+<tr>
+<td>Blocks execution?</td>
+<td>Yes — nothing else runs</td>
+<td>No — other code can run</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Startup scripts, small tools</td>
+<td>Servers, anything that handles requests</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rule of thumb:</strong> In a server (Day 5+), always use async — you don't want one user's file read to freeze everyone else's requests.</p>
+<hr>
+<h2 id="9-syntax-notes">9. Syntax Notes</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>require(&quot;fs&quot;)</code></td>
+<td>Load a built-in module — no path needed</td>
+</tr>
+<tr>
+<td><code>require(&quot;./file&quot;)</code></td>
+<td>Load your own file — <code>./</code> required</td>
+</tr>
+<tr>
+<td><code>path.join(a, b)</code></td>
+<td>Combine path parts safely</td>
+</tr>
+<tr>
+<td><code>__dirname</code></td>
+<td>Absolute path to this file's folder</td>
+</tr>
+<tr>
+<td><code>&quot;utf8&quot;</code></td>
+<td>Decode file bytes as readable text</td>
+</tr>
+<tr>
+<td><code>function(err, data) {}</code></td>
+<td>Callback — a function passed as an argument</td>
+</tr>
+<tr>
+<td><code>{ flag: &quot;a&quot; }</code></td>
+<td>Options object — <code>{}</code> with key-value settings</td>
+</tr>
+<tr>
+<td><code>\n</code></td>
+<td>Newline character inside a string</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="10-exercises">10. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+Create a file <code>notes.txt</code> with at least 3 lines of text. Write a script <code>read-notes.js</code> that reads it synchronously and logs each line individually (use <code>.split(&quot;\n&quot;)</code>).</p>
+<p><strong>Exercise 2</strong><br>
+Write a script <code>create-log.js</code> that creates a file <code>log.txt</code> and writes the current date/time to it. Hint: <code>new Date().toString()</code> gives you the current date as a string.</p>
+<p><strong>Exercise 3</strong><br>
+Write a script <code>append-log.js</code> that appends a new line to <code>log.txt</code> each time it runs (use <code>{ flag: &quot;a&quot; }</code>). Run it 3 times and then read the file to see all entries.</p>
+<p><strong>Exercise 4</strong><br>
+Write a script <code>path-info.js</code> that takes a file path as a command-line argument (<code>process.argv[2]</code>) and logs its basename, extension, and directory using the <code>path</code> module.</p>
+<p>Run it like: <code>node path-info.js /some/folder/notes.txt</code></p>
+<p><strong>Exercise 5 (async)</strong><br>
+Rewrite Exercise 1 (<code>read-notes.js</code>) using <code>fs.readFile</code> instead of <code>fs.readFileSync</code>. Add a <code>console.log(&quot;Starting...&quot;)</code> before the call and <code>console.log(&quot;Called readFile...&quot;)</code> after, and observe the output order.</p>
+<hr>
+<h2 id="11-solutions">11. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// read-notes.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> filePath = path.join(__dirname, <span class="hljs-string">"notes.txt"</span>);
+<span class="hljs-keyword">const</span> content = fs.readFileSync(filePath, <span class="hljs-string">"utf8"</span>);
+<span class="hljs-keyword">const</span> lines = content.split(<span class="hljs-string">"\n"</span>);
+
+lines.forEach(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">line, index</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Line "</span> + (index + <span class="hljs-number">1</span>) + <span class="hljs-string">":"</span>, line);
+});
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// create-log.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> logPath = path.join(__dirname, <span class="hljs-string">"log.txt"</span>);
+<span class="hljs-keyword">const</span> entry = <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toString() + <span class="hljs-string">"\n"</span>;
+
+fs.writeFileSync(logPath, entry);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Log created:"</span>, entry.trim());
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// append-log.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> logPath = path.join(__dirname, <span class="hljs-string">"log.txt"</span>);
+<span class="hljs-keyword">const</span> entry = <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toString() + <span class="hljs-string">"\n"</span>;
+
+fs.writeFileSync(logPath, entry, { <span class="hljs-attr">flag</span>: <span class="hljs-string">"a"</span> });
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Appended:"</span>, entry.trim());
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// path-info.js</span>
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> input = process.argv[<span class="hljs-number">2</span>]; <span class="hljs-comment">// e.g. /some/folder/notes.txt</span>
+
+<span class="hljs-keyword">if</span> (!input) {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Usage: node path-info.js &lt;filepath&gt;"</span>);
+  process.exit(<span class="hljs-number">1</span>);
+}
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Basename:"</span>, path.basename(input));
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Extension:"</span>, path.extname(input));
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Directory:"</span>, path.dirname(input));
+</div></code></pre>
+<h3 id="exercise-5">Exercise 5</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// read-notes-async.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> filePath = path.join(__dirname, <span class="hljs-string">"notes.txt"</span>);
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Starting..."</span>);
+
+fs.readFile(filePath, <span class="hljs-string">"utf8"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err, data</span>) </span>{
+  <span class="hljs-keyword">if</span> (err) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error:"</span>, err.message);
+    <span class="hljs-keyword">return</span>;
+  }
+  <span class="hljs-keyword">const</span> lines = data.split(<span class="hljs-string">"\n"</span>);
+  lines.forEach(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">line, index</span>) </span>{
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Line "</span> + (index + <span class="hljs-number">1</span>) + <span class="hljs-string">":"</span>, line);
+  });
+});
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Called readFile..."</span>);
+
+<span class="hljs-comment">// Output: "Starting..." → "Called readFile..." → lines</span>
+</div></code></pre>
+<hr>
+<h2 id="12-recap">12. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>require(&quot;fs&quot;)</code></td>
+<td>Load the file system module</td>
+</tr>
+<tr>
+<td><code>require(&quot;path&quot;)</code></td>
+<td>Load the path helper module</td>
+</tr>
+<tr>
+<td><code>path.join()</code></td>
+<td>Build a path from parts, cross-platform</td>
+</tr>
+<tr>
+<td><code>__dirname</code></td>
+<td>Absolute path to this file's folder</td>
+</tr>
+<tr>
+<td><code>fs.readFileSync</code></td>
+<td>Read a file, wait until done (blocking)</td>
+</tr>
+<tr>
+<td><code>fs.writeFileSync</code></td>
+<td>Write a file, wait until done (blocking)</td>
+</tr>
+<tr>
+<td><code>fs.readFile</code></td>
+<td>Read a file asynchronously via callback</td>
+</tr>
+<tr>
+<td><code>fs.writeFile</code></td>
+<td>Write a file asynchronously via callback</td>
+</tr>
+<tr>
+<td><code>&quot;utf8&quot;</code></td>
+<td>Tells Node to decode bytes as readable text</td>
+</tr>
+<tr>
+<td><code>{ flag: &quot;a&quot; }</code></td>
+<td>Append mode — don't overwrite, add to the end</td>
+</tr>
+<tr>
+<td>Callback</td>
+<td>A function you pass in, called when work is done</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 4:</strong> Async JavaScript in depth — callbacks, Promises, and <code>async/await</code>. You'll replace callback-style file reading with the cleaner modern style.</p>
+<hr>
+<h2 id="13-qa">13. Q&amp;A</h2>
+<p><em>(Questions from the lesson will be added here.)</em></p>
+
+</body>
+</html>

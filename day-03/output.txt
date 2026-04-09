@@ -1,0 +1,3 @@
+Hello from Node.js!
+This was written by 03-write-sync.js
+Appended line.

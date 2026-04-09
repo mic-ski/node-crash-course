@@ -1,0 +1,2 @@
+Written asynchronously!
+Node.js is non-blocking by default.

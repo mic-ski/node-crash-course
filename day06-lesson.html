@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day06-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-6--express-basics">Day 6 — Express Basics</h1>
+<p><strong>Day goal:</strong> Install and use Express to build a cleaner HTTP server — replacing the raw <code>http</code> module with <code>app.get()</code>, <code>res.send()</code>, and <code>res.json()</code>.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Day 5 built an HTTP server by hand. It worked, but every route needed manual <code>if/else</code> checks, and you had to write <code>res.writeHead()</code> + <code>JSON.stringify()</code> everywhere. Express is a thin framework that wraps Node's <code>http</code> module and removes that boilerplate. Days 7 and 8 build directly on today's Express foundation.</p>
+<hr>
+<h2 id="1-what-is-express">1. What Is Express?</h2>
+<p>Express is an <strong>npm package</strong> (a third-party library) that gives you:</p>
+<ul>
+<li><code>app.get()</code>, <code>app.post()</code>, etc. — route handlers per method + path</li>
+<li><code>res.send()</code> — send a response without manually setting headers</li>
+<li><code>res.json()</code> — send JSON and auto-set <code>Content-Type: application/json</code></li>
+<li>A clean <code>404</code> fallback with <code>app.use()</code></li>
+</ul>
+<p>It doesn't replace Node — it wraps Node's <code>http</code> module. Under the hood, Express still creates the same server you built on Day 5.</p>
+<hr>
+<h2 id="2-setting-up--npm">2. Setting Up — npm</h2>
+<p>Before using Express you need to install it. Express is not built into Node, so you download it from <strong>npm</strong> (Node Package Manager).</p>
+<blockquote>
+<p><strong>Day 9</strong> covers npm in depth. For now, just follow these steps.</p>
+</blockquote>
+<p><strong>One-time setup — run these commands in your terminal:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-built_in">cd</span> day-06
+npm install
+</div></code></pre>
+<p><code>npm install</code> reads <code>package.json</code> (already in <code>day-06/</code>) and downloads Express into a <code>node_modules</code> folder.</p>
+<p>After this, you can <code>require(&quot;express&quot;)</code> in any file inside <code>day-06/</code>.</p>
+<blockquote>
+<p><strong>What is <code>node_modules</code>?</strong> A folder where npm puts downloaded packages. Never edit it manually. It is not committed to git (it is in <code>.gitignore</code>).</p>
+</blockquote>
+<hr>
+<h2 id="3-your-first-express-server">3. Your First Express Server</h2>
+<p><strong>Run:</strong> <code>node day-06/01-hello-express.js</code><br>
+Then open <code>http://localhost:3000</code> in your browser.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-hello-express.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>); <span class="hljs-comment">// load Express</span>
+
+<span class="hljs-keyword">const</span> app = express(); <span class="hljs-comment">// app is your server object</span>
+
+<span class="hljs-comment">// app.get(path, handler) — handle GET requests at this path</span>
+app.get(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.send(<span class="hljs-string">"Hello from Express!"</span>); <span class="hljs-comment">// send a plain text response</span>
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server running at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Compare with Day 5:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Day 5 (raw <code>http</code>)</th>
+<th>Day 6 (Express)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http.createServer(fn)</code></td>
+<td><code>express()</code> + <code>app.listen()</code></td>
+</tr>
+<tr>
+<td><code>if (req.url === &quot;/&quot; &amp;&amp; req.method === &quot;GET&quot;)</code></td>
+<td><code>app.get(&quot;/&quot;, fn)</code></td>
+</tr>
+<tr>
+<td><code>res.writeHead(200, { &quot;Content-Type&quot;: &quot;...&quot; })</code></td>
+<td>handled automatically</td>
+</tr>
+<tr>
+<td><code>res.end(body)</code></td>
+<td><code>res.send(body)</code> or <code>res.json(data)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Same concept — much less repetition.</p>
+<hr>
+<h2 id="4-multiple-routes">4. Multiple Routes</h2>
+<p>Instead of one big <code>if/else</code> chain, each route gets its own <code>app.get()</code> call.</p>
+<p><strong>Run:</strong> <code>node day-06/02-multiple-routes.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-multiple-routes.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+app.get(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.send(<span class="hljs-string">"Home page"</span>);
+});
+
+app.get(<span class="hljs-string">"/about"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.send(<span class="hljs-string">"About page"</span>);
+});
+
+<span class="hljs-comment">// res.json() sends JSON + sets Content-Type automatically</span>
+app.get(<span class="hljs-string">"/status"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">ok</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">message</span>: <span class="hljs-string">"Server is running"</span> });
+});
+
+<span class="hljs-comment">// app.use() with no path — catches anything that didn't match above</span>
+<span class="hljs-comment">// This is the 404 handler</span>
+app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.status(<span class="hljs-number">404</span>).send(<span class="hljs-string">"404 — Page not found"</span>);
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>app.get(path, fn)</code> — <code>fn</code> only runs when the URL matches <code>path</code></li>
+<li><code>app.use(fn)</code> — runs for any request (when placed at the bottom, it's your 404 catch-all)</li>
+<li><code>res.status(404).send(...)</code> — chain <code>.status()</code> before <code>.send()</code> or <code>.json()</code> to set the code</li>
+</ul>
+<p>Express checks routes <strong>top to bottom</strong> and stops at the first match.</p>
+<hr>
+<h2 id="5-req-and-res-in-express">5. <code>req</code> and <code>res</code> in Express</h2>
+<p><code>req</code> and <code>res</code> are the same idea as Day 5, but Express adds extra properties and methods.</p>
+<p><strong>Run:</strong> <code>node day-06/03-req-res.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-req-res.js (partial)</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+app.get(<span class="hljs-string">"/inspect"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Method:"</span>, req.method);   <span class="hljs-comment">// "GET"</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"URL:"</span>, req.url);         <span class="hljs-comment">// "/inspect"</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Path:"</span>, req.path);       <span class="hljs-comment">// "/inspect"</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Headers:"</span>, req.headers); <span class="hljs-comment">// object with all headers</span>
+
+  res.send(<span class="hljs-string">"Check your terminal"</span>);
+});
+
+<span class="hljs-comment">// res methods</span>
+app.get(<span class="hljs-string">"/demo-json"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span>, <span class="hljs-attr">age</span>: <span class="hljs-number">30</span> }); <span class="hljs-comment">// sets Content-Type: application/json</span>
+});
+
+app.get(<span class="hljs-string">"/demo-status"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.status(<span class="hljs-number">201</span>).json({ <span class="hljs-attr">message</span>: <span class="hljs-string">"Created"</span> }); <span class="hljs-comment">// set status code + send JSON</span>
+});
+</div></code></pre>
+<p><strong>Key <code>req</code> properties:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>req.method</code></td>
+<td>HTTP method: <code>&quot;GET&quot;</code>, <code>&quot;POST&quot;</code>, etc.</td>
+</tr>
+<tr>
+<td><code>req.url</code></td>
+<td>Full URL path including query string</td>
+</tr>
+<tr>
+<td><code>req.path</code></td>
+<td>Just the path (no query string)</td>
+</tr>
+<tr>
+<td><code>req.headers</code></td>
+<td>Object of all request headers</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key <code>res</code> methods:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>res.send(text)</code></td>
+<td>Send text or HTML — sets <code>Content-Type: text/html</code></td>
+</tr>
+<tr>
+<td><code>res.json(obj)</code></td>
+<td>Send JSON — sets <code>Content-Type: application/json</code></td>
+</tr>
+<tr>
+<td><code>res.status(code)</code></td>
+<td>Set the status code — chain before <code>.send()</code> or <code>.json()</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="6-a-small-json-api">6. A Small JSON API</h2>
+<p>This is what a real Express API looks like — in-memory data, multiple routes, JSON responses.</p>
+<p><strong>Run:</strong> <code>node day-06/04-json-api.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-json-api.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+<span class="hljs-keyword">const</span> books = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"The Hobbit"</span>, <span class="hljs-attr">author</span>: <span class="hljs-string">"Tolkien"</span>,  <span class="hljs-attr">year</span>: <span class="hljs-number">1937</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"1984"</span>,       <span class="hljs-attr">author</span>: <span class="hljs-string">"Orwell"</span>,   <span class="hljs-attr">year</span>: <span class="hljs-number">1949</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Dune"</span>,       <span class="hljs-attr">author</span>: <span class="hljs-string">"Herbert"</span>,  <span class="hljs-attr">year</span>: <span class="hljs-number">1965</span> },
+];
+
+app.get(<span class="hljs-string">"/books"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json(books); <span class="hljs-comment">// sends the whole array as JSON</span>
+});
+
+app.get(<span class="hljs-string">"/books/count"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">count</span>: books.length });
+});
+
+app.get(<span class="hljs-string">"/info"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({
+    <span class="hljs-attr">name</span>: <span class="hljs-string">"Books API"</span>,
+    <span class="hljs-attr">totalBooks</span>: books.length,
+    <span class="hljs-attr">nodeVersion</span>: process.version,
+    <span class="hljs-attr">timestamp</span>: <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toISOString(),
+  });
+});
+
+app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Route not found"</span> });
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Books API at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p>Visit <code>http://localhost:3000/books</code> — you get back a JSON array. This is the same pattern used by real APIs.</p>
+<hr>
+<h2 id="7-syntax-notes">7. Syntax Notes</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>require(&quot;express&quot;)</code></td>
+<td>Load the Express package (from <code>node_modules</code>)</td>
+</tr>
+<tr>
+<td><code>express()</code></td>
+<td>Create an Express application object</td>
+</tr>
+<tr>
+<td><code>app.get(path, fn)</code></td>
+<td>Register a handler for GET requests at <code>path</code></td>
+</tr>
+<tr>
+<td><code>app.use(fn)</code></td>
+<td>Register a handler for all requests (catch-all)</td>
+</tr>
+<tr>
+<td><code>app.listen(port, fn)</code></td>
+<td>Start the server on <code>port</code></td>
+</tr>
+<tr>
+<td><code>res.send(text)</code></td>
+<td>Send a text/HTML response</td>
+</tr>
+<tr>
+<td><code>res.json(obj)</code></td>
+<td>Send a JSON response</td>
+</tr>
+<tr>
+<td><code>res.status(code)</code></td>
+<td>Set the HTTP status code (chain before send/json)</td>
+</tr>
+<tr>
+<td><code>req.method</code></td>
+<td>The HTTP method as a string</td>
+</tr>
+<tr>
+<td><code>req.path</code></td>
+<td>The URL path as a string</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="8-exercises">8. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+Create a new file <code>ex1.js</code> in <code>day-06/</code>. Build an Express server on port <code>3000</code> with three routes:</p>
+<ul>
+<li><code>GET /</code> → responds with <code>&quot;Welcome!&quot;</code></li>
+<li><code>GET /hello</code> → responds with <code>&quot;Hello, world!&quot;</code></li>
+<li>Any other URL → responds with <code>404</code> status and <code>&quot;Not found&quot;</code></li>
+</ul>
+<p><strong>Exercise 2</strong><br>
+Add a <code>GET /me</code> route to your server from Exercise 1 that responds with a JSON object containing your name, your favourite language, and today's date (<code>new Date().toDateString()</code>).</p>
+<p><strong>Exercise 3</strong><br>
+Create a file <code>ex3.js</code> with an array of at least 4 products (each with <code>id</code>, <code>name</code>, <code>price</code>). Add two routes:</p>
+<ul>
+<li><code>GET /products</code> → returns the full array as JSON</li>
+<li><code>GET /products/cheap</code> → returns only products with <code>price &lt; 50</code> as JSON</li>
+</ul>
+<p>Hint: use <code>array.filter()</code> — <code>arr.filter(item =&gt; item.price &lt; 50)</code>.</p>
+<p><strong>Exercise 4</strong><br>
+Add logging to the server from Exercise 3. At the top of every request handler, log:<br>
+<code>GET /products — 200</code><br>
+Hint: you can use <code>app.use()</code> placed <em>before</em> your routes as a logger that calls <code>next()</code>:</p>
+<pre class="hljs"><code><div>app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res, next</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(req.method, req.path);
+  next(); <span class="hljs-comment">// pass control to the next matching route</span>
+});
+</div></code></pre>
+<hr>
+<h2 id="9-solutions">9. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex1.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+app.get(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.send(<span class="hljs-string">"Welcome!"</span>);
+});
+
+app.get(<span class="hljs-string">"/hello"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.send(<span class="hljs-string">"Hello, world!"</span>);
+});
+
+app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.status(<span class="hljs-number">404</span>).send(<span class="hljs-string">"Not found"</span>);
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Add inside ex1.js, before the app.use() catch-all:</span>
+app.get(<span class="hljs-string">"/me"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({
+    <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span>,
+    <span class="hljs-attr">favouriteLanguage</span>: <span class="hljs-string">"JavaScript"</span>,
+    <span class="hljs-attr">date</span>: <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toDateString(),
+  });
+});
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex3.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+<span class="hljs-keyword">const</span> products = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Notebook"</span>,   <span class="hljs-attr">price</span>: <span class="hljs-number">8</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Laptop"</span>,     <span class="hljs-attr">price</span>: <span class="hljs-number">999</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"USB cable"</span>,  <span class="hljs-attr">price</span>: <span class="hljs-number">12</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">4</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Monitor"</span>,    <span class="hljs-attr">price</span>: <span class="hljs-number">250</span> },
+];
+
+app.get(<span class="hljs-string">"/products"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json(products);
+});
+
+app.get(<span class="hljs-string">"/products/cheap"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> cheap = products.filter(<span class="hljs-function"><span class="hljs-params">item</span> =&gt;</span> item.price &lt; <span class="hljs-number">50</span>);
+  <span class="hljs-comment">// filter() returns a new array containing only items where the condition is true</span>
+  res.json(cheap);
+});
+
+app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Not found"</span> });
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Add at the top of ex3.js, BEFORE the route handlers:</span>
+app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res, next</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(req.method, req.path);
+  next(); <span class="hljs-comment">// IMPORTANT: call next() so Express continues to the matching route</span>
+});
+</div></code></pre>
+<p><code>next</code> is a function Express passes in — calling it tells Express &quot;I'm done here, keep going to the next handler.&quot;</p>
+<hr>
+<h2 id="10-recap">10. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Express</td>
+<td>npm package that wraps Node's <code>http</code> module with cleaner routing</td>
+</tr>
+<tr>
+<td><code>npm install</code></td>
+<td>Downloads packages listed in <code>package.json</code> into <code>node_modules</code></td>
+</tr>
+<tr>
+<td><code>express()</code></td>
+<td>Creates the application object</td>
+</tr>
+<tr>
+<td><code>app.get(path, fn)</code></td>
+<td>Handles GET requests at a specific path</td>
+</tr>
+<tr>
+<td><code>app.use(fn)</code></td>
+<td>Runs for any unmatched request — use at the bottom for 404</td>
+</tr>
+<tr>
+<td><code>app.listen(port)</code></td>
+<td>Starts the server</td>
+</tr>
+<tr>
+<td><code>res.send()</code></td>
+<td>Sends text or HTML</td>
+</tr>
+<tr>
+<td><code>res.json()</code></td>
+<td>Sends JSON — sets Content-Type automatically</td>
+</tr>
+<tr>
+<td><code>res.status(code)</code></td>
+<td>Sets the HTTP status code — chain before send/json</td>
+</tr>
+<tr>
+<td><code>next()</code></td>
+<td>Passes control to the next handler (used in middleware)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 7:</strong> URL parameters (<code>req.params</code>) and query strings (<code>req.query</code>) — how to build routes like <code>/users/42</code> and <code>/search?q=node</code>.</p>
+<hr>
+<h2 id="11-qa">11. Q&amp;A</h2>
+<p><em>(Questions from the lesson will be added here.)</em></p>
+
+</body>
+</html>

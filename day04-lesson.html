@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day04-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-4--async-javascript-for-node">Day 4 — Async JavaScript for Node</h1>
+<p><strong>Day goal:</strong> Understand what asynchronous code means, why Node uses it, and how to work with it using callbacks, Promises, and <code>async/await</code>.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Day 3 introduced async briefly (callback-style <code>fs.readFile</code>). Today you fully understand <em>why</em> async exists and learn the modern tools to handle it cleanly. Everything from Day 5 onward — servers, APIs, databases — is async. This is the most important conceptual day in the course.</p>
+<hr>
+<h2 id="1-sync-vs-async--the-core-idea">1. Sync vs Async — The Core Idea</h2>
+<p><strong>Synchronous (sync):</strong> Each line waits for the previous one to finish. Simple, top-to-bottom.</p>
+<p><strong>Asynchronous (async):</strong> Start a slow task, keep going, handle the result later. Nothing is blocked.</p>
+<p><strong>Run:</strong> <code>node day-04/01-sync-vs-async.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-sync-vs-async.js</span>
+
+<span class="hljs-comment">// SYNC — each line waits</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Sync A"</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Sync B"</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Sync C"</span>);
+<span class="hljs-comment">// Output: A → B → C</span>
+
+<span class="hljs-comment">// ASYNC — setTimeout simulates a slow task (e.g. reading a file, calling an API)</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Async A"</span>);
+
+setTimeout(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Async B — delayed 1 second"</span>);
+}, <span class="hljs-number">1000</span>);
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Async C"</span>);
+<span class="hljs-comment">// Output: A → C → B</span>
+</div></code></pre>
+<p><strong>Why does Node work this way?</strong><br>
+A web server handles many users at once. If reading a file for User A froze the whole server, User B would have to wait. Async lets Node start User A's file read and immediately start handling User B while the file loads.</p>
+<blockquote>
+<p><strong>Python analogy:</strong> Python is mostly sync by default. Node's core design is async-first.</p>
+</blockquote>
+<hr>
+<h2 id="2-callbacks">2. Callbacks</h2>
+<p>A <strong>callback</strong> is a function you pass to another function, saying: <em>&quot;call this when you're done.&quot;</em></p>
+<p><strong>Run:</strong> <code>node day-04/02-callbacks.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-callbacks.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> filePath = path.join(__dirname, <span class="hljs-string">"data.txt"</span>);
+
+fs.writeFile(filePath, <span class="hljs-string">"Hello!\nLine 2\nLine 3\n"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err</span>) </span>{
+  <span class="hljs-comment">// This function is the callback — called when writeFile finishes</span>
+  <span class="hljs-keyword">if</span> (err) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Write error:"</span>, err.message);
+    <span class="hljs-keyword">return</span>;
+  }
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"File written. Now reading..."</span>);
+
+  fs.readFile(filePath, <span class="hljs-string">"utf8"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err, data</span>) </span>{
+    <span class="hljs-keyword">if</span> (err) {
+      <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Read error:"</span>, err.message);
+      <span class="hljs-keyword">return</span>;
+    }
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Content:"</span>, data);
+  });
+});
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"writeFile called — callbacks run later"</span>);
+</div></code></pre>
+<p><strong>The problem — Callback Hell:</strong><br>
+When you have several async steps that depend on each other, callbacks nest deeply:</p>
+<pre class="hljs"><code><div>doA(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  doB(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+    doC(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+      doD(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+        <span class="hljs-comment">// hard to read, hard to handle errors</span>
+      });
+    });
+  });
+});
+</div></code></pre>
+<p>This is why <strong>Promises</strong> were invented.</p>
+<hr>
+<h2 id="3-promises">3. Promises</h2>
+<p>A <strong>Promise</strong> is an object representing a future value. It has three states:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pending</td>
+<td>Work is still in progress</td>
+</tr>
+<tr>
+<td>Fulfilled</td>
+<td>Work succeeded — has a result value</td>
+</tr>
+<tr>
+<td>Rejected</td>
+<td>Work failed — has an error</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Run:</strong> <code>node day-04/03-promises.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-promises.js</span>
+
+<span class="hljs-comment">// Create a Promise with new Promise((resolve, reject) =&gt; { ... })</span>
+<span class="hljs-comment">// resolve(value) — call to signal success</span>
+<span class="hljs-comment">// reject(error)  — call to signal failure</span>
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">wait</span>(<span class="hljs-params">ms</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Promise</span>(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">resolve, reject</span>) </span>{
+    setTimeout(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+      resolve(<span class="hljs-string">"Done waiting "</span> + ms + <span class="hljs-string">"ms"</span>);
+    }, ms);
+  });
+}
+
+<span class="hljs-comment">// .then() — runs when fulfilled, receives the resolved value</span>
+<span class="hljs-comment">// .catch() — runs when rejected, receives the Error</span>
+wait(<span class="hljs-number">1000</span>).then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">result</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Result:"</span>, result);
+});
+
+<span class="hljs-comment">// A Promise that rejects</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">riskyTask</span>(<span class="hljs-params">succeed</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Promise</span>(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">resolve, reject</span>) </span>{
+    <span class="hljs-keyword">if</span> (succeed) resolve(<span class="hljs-string">"Task succeeded!"</span>);
+    <span class="hljs-keyword">else</span> reject(<span class="hljs-keyword">new</span> <span class="hljs-built_in">Error</span>(<span class="hljs-string">"Task failed!"</span>));
+  });
+}
+
+riskyTask(<span class="hljs-literal">false</span>)
+  .then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">result</span>) </span>{
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Success:"</span>, result);
+  })
+  .catch(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err</span>) </span>{
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Caught:"</span>, err.message);
+  });
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>new Promise(function(resolve, reject) { })</code> — the function you pass is called the <strong>executor</strong>; it runs immediately</li>
+<li><code>.then(fn)</code> and <code>.catch(fn)</code> are methods on the Promise object</li>
+<li><code>.catch()</code> is essential — without it, a rejected Promise crashes Node with an unhandled rejection error</li>
+</ul>
+<hr>
+<h2 id="4-async--await">4. <code>async</code> / <code>await</code></h2>
+<p><code>async/await</code> is syntax built on top of Promises. It makes async code look and read like sync code.</p>
+<table>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>async function</code></td>
+<td>Declares a function that always returns a Promise</td>
+</tr>
+<tr>
+<td><code>await</code></td>
+<td>Pauses <em>this function</em> until the Promise settles, then gives you the value</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>await</code> can only be used inside an <code>async</code> function.</strong></p>
+<p><strong>Run:</strong> <code>node day-04/04-async-await.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-async-await.js</span>
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">wait</span>(<span class="hljs-params">ms</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Promise</span>(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">resolve</span>) </span>{
+    setTimeout(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{ resolve(); }, ms);
+  });
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">runSteps</span>(<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Step 1"</span>);
+  <span class="hljs-keyword">await</span> wait(<span class="hljs-number">500</span>);        <span class="hljs-comment">// pause 500ms — only this function pauses</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Step 2"</span>);  <span class="hljs-comment">// runs after 500ms</span>
+  <span class="hljs-keyword">await</span> wait(<span class="hljs-number">500</span>);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Step 3"</span>);  <span class="hljs-comment">// runs after another 500ms</span>
+}
+
+runSteps();
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"This runs right away — before steps complete"</span>);
+
+<span class="hljs-comment">// Error handling — use try/catch, same as Python</span>
+<span class="hljs-keyword">async</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">trySomething</span>(<span class="hljs-params"></span>) </span>{
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> riskyTask(<span class="hljs-literal">false</span>);
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Result:"</span>, result);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Caught:"</span>, err.message);
+  }
+}
+</div></code></pre>
+<p><strong>Key insight:</strong> <code>await</code> doesn't freeze Node — it only pauses the current <code>async</code> function. The rest of Node keeps running.</p>
+<hr>
+<h2 id="5-async-file-io-with-fspromises">5. Async File I/O with <code>fs.promises</code></h2>
+<p><code>fs.promises</code> is the Promise-based version of the <code>fs</code> module — same functions, but they return Promises instead of using callbacks.</p>
+<p><strong>Run:</strong> <code>node day-04/05-fs-promises.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 05-fs-promises.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> fsp = fs.promises; <span class="hljs-comment">// Promise-flavoured fs</span>
+<span class="hljs-keyword">const</span> filePath = path.join(__dirname, <span class="hljs-string">"async-data.txt"</span>);
+
+<span class="hljs-keyword">async</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">main</span>(<span class="hljs-params"></span>) </span>{
+  <span class="hljs-comment">// Write — await means: wait until this finishes before continuing</span>
+  <span class="hljs-keyword">await</span> fsp.writeFile(filePath, <span class="hljs-string">"Line 1\nLine 2\nLine 3\n"</span>);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"File written."</span>);
+
+  <span class="hljs-comment">// Read — content is the string value when the Promise fulfills</span>
+  <span class="hljs-keyword">const</span> content = <span class="hljs-keyword">await</span> fsp.readFile(filePath, <span class="hljs-string">"utf8"</span>);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Content:"</span>, content);
+
+  <span class="hljs-comment">// Append</span>
+  <span class="hljs-keyword">await</span> fsp.writeFile(filePath, <span class="hljs-string">"Line 4\n"</span>, { <span class="hljs-attr">flag</span>: <span class="hljs-string">"a"</span> });
+
+  <span class="hljs-keyword">const</span> updated = <span class="hljs-keyword">await</span> fsp.readFile(filePath, <span class="hljs-string">"utf8"</span>);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Updated:"</span>, updated);
+}
+
+<span class="hljs-comment">// async functions return a Promise — attach .catch() for safety</span>
+main().catch(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error:"</span>, err.message);
+});
+</div></code></pre>
+<p>Compare to Day 3's callback style — no nesting, reads top-to-bottom, errors handled in one place.</p>
+<hr>
+<h2 id="6-the-full-picture--three-styles-compared">6. The Full Picture — Three Styles Compared</h2>
+<p>All three do the same thing: read a file.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// Style 1: Callback (old, standard Node)</span>
+fs.readFile(<span class="hljs-string">"file.txt"</span>, <span class="hljs-string">"utf8"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err, data</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(data);
+});
+
+<span class="hljs-comment">// Style 2: Promise + .then()</span>
+fs.promises.readFile(<span class="hljs-string">"file.txt"</span>, <span class="hljs-string">"utf8"</span>).then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">data</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(data);
+});
+
+<span class="hljs-comment">// Style 3: async/await (modern, recommended)</span>
+<span class="hljs-keyword">async</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">run</span>(<span class="hljs-params"></span>) </span>{
+  <span class="hljs-keyword">const</span> data = <span class="hljs-keyword">await</span> fs.promises.readFile(<span class="hljs-string">"file.txt"</span>, <span class="hljs-string">"utf8"</span>);
+  <span class="hljs-built_in">console</span>.log(data);
+}
+</div></code></pre>
+<p><strong>Use <code>async/await</code> going forward.</strong> You'll still see callbacks in older code and Node docs — now you can read them too.</p>
+<hr>
+<h2 id="7-syntax-notes">7. Syntax Notes</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setTimeout(fn, ms)</code></td>
+<td>Call <code>fn</code> after <code>ms</code> milliseconds — async, non-blocking</td>
+</tr>
+<tr>
+<td><code>new Promise((resolve, reject) =&gt; {})</code></td>
+<td>Create a Promise manually</td>
+</tr>
+<tr>
+<td><code>resolve(value)</code></td>
+<td>Signal success and pass a value</td>
+</tr>
+<tr>
+<td><code>reject(new Error(&quot;msg&quot;))</code></td>
+<td>Signal failure and pass an error</td>
+</tr>
+<tr>
+<td><code>.then(fn)</code></td>
+<td>Run <code>fn</code> when the Promise fulfills</td>
+</tr>
+<tr>
+<td><code>.catch(fn)</code></td>
+<td>Run <code>fn</code> when the Promise rejects</td>
+</tr>
+<tr>
+<td><code>async function name() {}</code></td>
+<td>Function that always returns a Promise</td>
+</tr>
+<tr>
+<td><code>await somePromise</code></td>
+<td>Wait for the Promise, get its value</td>
+</tr>
+<tr>
+<td><code>try { } catch (err) { }</code></td>
+<td>Handle errors from <code>await</code> — same as Python</td>
+</tr>
+<tr>
+<td><code>fs.promises</code></td>
+<td>Promise-based version of the <code>fs</code> module</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="8-exercises">8. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+Write an async function <code>delay(ms)</code> that returns a Promise resolving after <code>ms</code> milliseconds. Then write an async function <code>countdown()</code> that logs <code>&quot;3&quot;</code>, waits 1 second, logs <code>&quot;2&quot;</code>, waits 1 second, logs <code>&quot;1&quot;</code>, waits 1 second, then logs <code>&quot;Go!&quot;</code>.</p>
+<p><strong>Exercise 2</strong><br>
+Create a Promise-based function <code>divide(a, b)</code> that resolves with <code>a / b</code> if <code>b</code> is not zero, and rejects with an error <code>&quot;Cannot divide by zero&quot;</code> if <code>b</code> is zero. Test it with <code>.then()</code> and <code>.catch()</code>.</p>
+<p><strong>Exercise 3</strong><br>
+Write an async function <code>readAndCount(filename)</code> that reads a text file using <code>fs.promises.readFile</code> and logs the number of lines. Use <code>try/catch</code> to handle errors (e.g. file not found).</p>
+<p><strong>Exercise 4</strong><br>
+Write an async function <code>copyFile(src, dest)</code> that reads a file and writes its content to a new file — effectively copying it. Use <code>fs.promises</code> and <code>async/await</code>.</p>
+<p><strong>Exercise 5</strong><br>
+Take the <code>countdown()</code> function from Exercise 1 and rewrite it using <code>.then()</code> chaining instead of <code>async/await</code>. Compare the two — which is easier to read?</p>
+<hr>
+<h2 id="9-solutions">9. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// countdown.js</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">delay</span>(<span class="hljs-params">ms</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Promise</span>(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">resolve</span>) </span>{
+    setTimeout(resolve, ms);
+  });
+}
+
+<span class="hljs-keyword">async</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">countdown</span>(<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"3"</span>);
+  <span class="hljs-keyword">await</span> delay(<span class="hljs-number">1000</span>);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"2"</span>);
+  <span class="hljs-keyword">await</span> delay(<span class="hljs-number">1000</span>);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"1"</span>);
+  <span class="hljs-keyword">await</span> delay(<span class="hljs-number">1000</span>);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Go!"</span>);
+}
+
+countdown();
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// divide.js</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">divide</span>(<span class="hljs-params">a, b</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Promise</span>(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">resolve, reject</span>) </span>{
+    <span class="hljs-keyword">if</span> (b === <span class="hljs-number">0</span>) {
+      reject(<span class="hljs-keyword">new</span> <span class="hljs-built_in">Error</span>(<span class="hljs-string">"Cannot divide by zero"</span>));
+    } <span class="hljs-keyword">else</span> {
+      resolve(a / b);
+    }
+  });
+}
+
+divide(<span class="hljs-number">10</span>, <span class="hljs-number">2</span>)
+  .then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">result</span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Result:"</span>, result); })
+  .catch(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err</span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error:"</span>, err.message); });
+
+divide(<span class="hljs-number">5</span>, <span class="hljs-number">0</span>)
+  .then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">result</span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Result:"</span>, result); })
+  .catch(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err</span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error:"</span>, err.message); });
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// read-and-count.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">async</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">readAndCount</span>(<span class="hljs-params">filename</span>) </span>{
+  <span class="hljs-keyword">const</span> filePath = path.join(__dirname, filename);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> content = <span class="hljs-keyword">await</span> fs.promises.readFile(filePath, <span class="hljs-string">"utf8"</span>);
+    <span class="hljs-keyword">const</span> lines = content.split(<span class="hljs-string">"\n"</span>).filter(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">line</span>) </span>{
+      <span class="hljs-keyword">return</span> line.length &gt; <span class="hljs-number">0</span>; <span class="hljs-comment">// ignore empty lines at end of file</span>
+    });
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Lines in"</span>, filename + <span class="hljs-string">":"</span>, lines.length);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Could not read file:"</span>, err.message);
+  }
+}
+
+readAndCount(<span class="hljs-string">"data.txt"</span>);
+readAndCount(<span class="hljs-string">"missing.txt"</span>); <span class="hljs-comment">// will hit catch</span>
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// copy-file.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">async</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">copyFile</span>(<span class="hljs-params">src, dest</span>) </span>{
+  <span class="hljs-keyword">const</span> srcPath = path.join(__dirname, src);
+  <span class="hljs-keyword">const</span> destPath = path.join(__dirname, dest);
+
+  <span class="hljs-keyword">const</span> content = <span class="hljs-keyword">await</span> fs.promises.readFile(srcPath, <span class="hljs-string">"utf8"</span>);
+  <span class="hljs-keyword">await</span> fs.promises.writeFile(destPath, content);
+
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Copied"</span>, src, <span class="hljs-string">"→"</span>, dest);
+}
+
+copyFile(<span class="hljs-string">"data.txt"</span>, <span class="hljs-string">"data-copy.txt"</span>).catch(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">err</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error:"</span>, err.message);
+});
+</div></code></pre>
+<h3 id="exercise-5">Exercise 5</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// countdown-then.js</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">delay</span>(<span class="hljs-params">ms</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Promise</span>(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">resolve</span>) </span>{
+    setTimeout(resolve, ms);
+  });
+}
+
+<span class="hljs-comment">// .then() chain version</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">countdown</span>(<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"3"</span>);
+  <span class="hljs-keyword">return</span> delay(<span class="hljs-number">1000</span>)
+    .then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"2"</span>); <span class="hljs-keyword">return</span> delay(<span class="hljs-number">1000</span>); })
+    .then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"1"</span>); <span class="hljs-keyword">return</span> delay(<span class="hljs-number">1000</span>); })
+    .then(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Go!"</span>); });
+}
+
+countdown();
+<span class="hljs-comment">// async/await version is clearer — this is why await was invented</span>
+</div></code></pre>
+<hr>
+<h2 id="10-recap">10. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sync</td>
+<td>Each line waits; blocks everything</td>
+</tr>
+<tr>
+<td>Async</td>
+<td>Start task, keep going, handle result later</td>
+</tr>
+<tr>
+<td>Callback</td>
+<td>A function passed in, called when work finishes</td>
+</tr>
+<tr>
+<td>Callback hell</td>
+<td>Deep nesting from chained callbacks — hard to read</td>
+</tr>
+<tr>
+<td>Promise</td>
+<td>Object representing a future value: pending → fulfilled/rejected</td>
+</tr>
+<tr>
+<td><code>.then()</code></td>
+<td>Handle a fulfilled Promise</td>
+</tr>
+<tr>
+<td><code>.catch()</code></td>
+<td>Handle a rejected Promise — always include it</td>
+</tr>
+<tr>
+<td><code>async function</code></td>
+<td>Returns a Promise; allows use of <code>await</code> inside</td>
+</tr>
+<tr>
+<td><code>await</code></td>
+<td>Pause this function until a Promise settles</td>
+</tr>
+<tr>
+<td><code>try/catch</code></td>
+<td>Handle errors from <code>await</code></td>
+</tr>
+<tr>
+<td><code>fs.promises</code></td>
+<td>Promise-based file system — use with <code>async/await</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 5:</strong> Your first HTTP server. You'll use <code>async</code> understanding to handle requests and send responses — the foundation of every web API.</p>
+<hr>
+<h2 id="11-qa">11. Q&amp;A</h2>
+<p><em>(Questions from the lesson will be added here.)</em></p>
+
+</body>
+</html>

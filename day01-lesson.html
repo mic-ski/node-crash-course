@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day01-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-1--javascript-essentials-for-node">Day 1 — JavaScript Essentials for Node</h1>
+<p><strong>Day goal:</strong> Learn the core JavaScript building blocks you will use every day in Node.js — variables, data types, arrays, objects, functions, and loops.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Everything in Node.js is written in JavaScript. Before touching servers, files, or databases, you need fluency in the language itself. Day 1 is that foundation. Every later day assumes you know this material.</p>
+<hr>
+<h2 id="1-variables--let-and-const">1. Variables — <code>let</code> and <code>const</code></h2>
+<p>JavaScript has two modern ways to declare variables.</p>
+<table>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Reassignable?</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>const</code></td>
+<td>No</td>
+<td>The value won't change (prefer this by default)</td>
+</tr>
+<tr>
+<td><code>let</code></td>
+<td>Yes</td>
+<td>The value will change (counters, accumulators)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Run:</strong> <code>node day-01/01-variables.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-variables.js</span>
+
+<span class="hljs-keyword">const</span> name = <span class="hljs-string">"Alice"</span>;   <span class="hljs-comment">// string — text in quotes</span>
+<span class="hljs-keyword">const</span> age = <span class="hljs-number">30</span>;         <span class="hljs-comment">// number — no quotes</span>
+<span class="hljs-keyword">const</span> active = <span class="hljs-literal">true</span>;    <span class="hljs-comment">// boolean — true or false (no quotes)</span>
+
+<span class="hljs-keyword">let</span> score = <span class="hljs-number">0</span>;          <span class="hljs-comment">// will change, so use let</span>
+score = score + <span class="hljs-number">10</span>;     <span class="hljs-comment">// reassign</span>
+score += <span class="hljs-number">5</span>;             <span class="hljs-comment">// shorthand for score = score + 5</span>
+
+<span class="hljs-built_in">console</span>.log(name);      <span class="hljs-comment">// Alice</span>
+<span class="hljs-built_in">console</span>.log(age);       <span class="hljs-comment">// 30</span>
+<span class="hljs-built_in">console</span>.log(active);    <span class="hljs-comment">// true</span>
+<span class="hljs-built_in">console</span>.log(score);     <span class="hljs-comment">// 15</span>
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>=</code> assigns a value (not equality — that's <code>===</code>)</li>
+<li><code>;</code> ends a statement (optional, but common — JS adds them automatically if missing)</li>
+<li><code>//</code> is a single-line comment</li>
+</ul>
+<blockquote>
+<p><strong>Python analogy:</strong> <code>const</code> is like a name bound to a value you never reassign. <code>let</code> is a normal variable.</p>
+</blockquote>
+<hr>
+<h2 id="2-strings">2. Strings</h2>
+<p>Strings are text. JavaScript has three quote styles — backtick strings are the most useful.</p>
+<p><strong>Run:</strong> <code>node day-01/01-variables.js</code> (same file)</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> single = <span class="hljs-string">'Hello'</span>;
+<span class="hljs-keyword">const</span> double = <span class="hljs-string">"World"</span>;
+
+<span class="hljs-comment">// Template literal — backticks let you embed variables with ${}</span>
+<span class="hljs-keyword">const</span> greeting = <span class="hljs-string">`Hello, my name is <span class="hljs-subst">${name}</span> and I am <span class="hljs-subst">${age}</span> years old.`</span>;
+<span class="hljs-built_in">console</span>.log(greeting);
+<span class="hljs-comment">// → Hello, my name is Alice and I am 30 years old.</span>
+
+<span class="hljs-comment">// Useful string methods</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"hello"</span>.toUpperCase());   <span class="hljs-comment">// "HELLO"</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"  hi  "</span>.trim());         <span class="hljs-comment">// "hi"</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"hello"</span>.length);          <span class="hljs-comment">// 5  (length is a property, not a method)</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"hello"</span>.includes(<span class="hljs-string">"ell"</span>)); <span class="hljs-comment">// true</span>
+</div></code></pre>
+<p><strong>Syntax note:</strong> <code>${}</code> inside backticks evaluates any expression — a variable, a calculation, a function call.</p>
+<hr>
+<h2 id="3-arrays">3. Arrays</h2>
+<p>An array is an <strong>ordered list</strong> of values. Think of Python's list.</p>
+<p><strong>Run:</strong> <code>node day-01/02-arrays.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-arrays.js</span>
+
+<span class="hljs-comment">// [] creates an array — values separated by commas</span>
+<span class="hljs-keyword">const</span> colors = [<span class="hljs-string">"red"</span>, <span class="hljs-string">"green"</span>, <span class="hljs-string">"blue"</span>];
+
+<span class="hljs-comment">// Access by index (starts at 0)</span>
+<span class="hljs-built_in">console</span>.log(colors[<span class="hljs-number">0</span>]);       <span class="hljs-comment">// "red"</span>
+<span class="hljs-built_in">console</span>.log(colors[<span class="hljs-number">2</span>]);       <span class="hljs-comment">// "blue"</span>
+<span class="hljs-built_in">console</span>.log(colors.length);   <span class="hljs-comment">// 3</span>
+
+<span class="hljs-comment">// Add to end</span>
+colors.push(<span class="hljs-string">"yellow"</span>);
+<span class="hljs-built_in">console</span>.log(colors);          <span class="hljs-comment">// ["red", "green", "blue", "yellow"]</span>
+
+<span class="hljs-comment">// Remove from end — returns the removed item</span>
+<span class="hljs-keyword">const</span> last = colors.pop();
+<span class="hljs-built_in">console</span>.log(last);            <span class="hljs-comment">// "yellow"</span>
+
+<span class="hljs-comment">// Check if something is in the array</span>
+<span class="hljs-built_in">console</span>.log(colors.includes(<span class="hljs-string">"green"</span>)); <span class="hljs-comment">// true</span>
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>[]</code> — square brackets create an array or access an element by index</li>
+<li><code>.push()</code> / <code>.pop()</code> — methods on the array object</li>
+</ul>
+<blockquote>
+<p><strong>Python analogy:</strong> JavaScript arrays ≈ Python lists. <code>push</code> = <code>append</code>, <code>pop</code> = <code>pop</code>.</p>
+</blockquote>
+<hr>
+<h2 id="4-objects">4. Objects</h2>
+<p>An object stores <strong>key-value pairs</strong> — like a Python dictionary.</p>
+<p><strong>Run:</strong> <code>node day-01/03-objects.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-objects.js</span>
+
+<span class="hljs-comment">// {} creates an object — key: value pairs, separated by commas</span>
+<span class="hljs-keyword">const</span> person = {
+  <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span>,
+  <span class="hljs-attr">age</span>: <span class="hljs-number">30</span>,
+  <span class="hljs-attr">active</span>: <span class="hljs-literal">true</span>,
+};
+
+<span class="hljs-comment">// Access a value with dot notation</span>
+<span class="hljs-built_in">console</span>.log(person.name);   <span class="hljs-comment">// "Alice"</span>
+<span class="hljs-built_in">console</span>.log(person.age);    <span class="hljs-comment">// 30</span>
+
+<span class="hljs-comment">// Or bracket notation (useful when the key is dynamic)</span>
+<span class="hljs-built_in">console</span>.log(person[<span class="hljs-string">"name"</span>]); <span class="hljs-comment">// "Alice"</span>
+
+<span class="hljs-comment">// Add or update a property</span>
+person.email = <span class="hljs-string">"alice@example.com"</span>;
+person.age = <span class="hljs-number">31</span>;
+
+<span class="hljs-built_in">console</span>.log(person);
+<span class="hljs-comment">// { name: 'Alice', age: 31, active: true, email: 'alice@example.com' }</span>
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>{}</code> — curly braces create an object</li>
+<li><code>:</code> — separates a key from its value (not assignment — that's <code>=</code>)</li>
+<li>Object keys are always strings (you don't need to quote them unless they contain spaces)</li>
+</ul>
+<blockquote>
+<p><strong>Python analogy:</strong> <code>{ name: &quot;Alice&quot; }</code> ≈ <code>{ &quot;name&quot;: &quot;Alice&quot; }</code> in Python.</p>
+</blockquote>
+<hr>
+<h2 id="5-functions">5. Functions</h2>
+<p>A function is a reusable block of code. Two common styles:</p>
+<p><strong>Run:</strong> <code>node day-01/04-functions.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-functions.js</span>
+
+<span class="hljs-comment">// Style 1 — function declaration</span>
+<span class="hljs-comment">// "function" keyword, name, parameters in ()</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(<span class="hljs-params">name</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-string">"Hello, "</span> + name + <span class="hljs-string">"!"</span>; <span class="hljs-comment">// return sends the value back to the caller</span>
+}
+
+<span class="hljs-built_in">console</span>.log(greet(<span class="hljs-string">"Alice"</span>)); <span class="hljs-comment">// → Hello, Alice!</span>
+<span class="hljs-built_in">console</span>.log(greet(<span class="hljs-string">"Bob"</span>));   <span class="hljs-comment">// → Hello, Bob!</span>
+
+<span class="hljs-comment">// Style 2 — arrow function (modern, common in Node.js)</span>
+<span class="hljs-comment">// const name = (params) =&gt; { body }</span>
+<span class="hljs-keyword">const</span> add = <span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> {
+  <span class="hljs-keyword">return</span> a + b;
+};
+
+<span class="hljs-built_in">console</span>.log(add(<span class="hljs-number">3</span>, <span class="hljs-number">5</span>)); <span class="hljs-comment">// → 8</span>
+
+<span class="hljs-comment">// Short form — when the body is just one expression, skip {} and return</span>
+<span class="hljs-keyword">const</span> square = <span class="hljs-function">(<span class="hljs-params">n</span>) =&gt;</span> n * n;
+<span class="hljs-built_in">console</span>.log(square(<span class="hljs-number">4</span>)); <span class="hljs-comment">// → 16</span>
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>function name(params) { }</code> — traditional function</li>
+<li><code>(params) =&gt; { }</code> — arrow function (same behavior for now, cleaner syntax)</li>
+<li><code>return</code> — stops the function and sends a value back. Without <code>return</code>, the function returns <code>undefined</code>.</li>
+<li><code>()</code> — parentheses hold the parameter list (even if empty: <code>() =&gt; {}</code>)</li>
+</ul>
+<blockquote>
+<p><strong>Python analogy:</strong> <code>def greet(name): return &quot;Hello, &quot; + name</code> ≈ <code>function greet(name) { return &quot;Hello, &quot; + name; }</code></p>
+</blockquote>
+<hr>
+<h2 id="6-if-statements">6. If Statements</h2>
+<p><strong>Run:</strong> <code>node day-01/05-control-flow.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 05-control-flow.js (partial)</span>
+
+<span class="hljs-keyword">const</span> score = <span class="hljs-number">75</span>;
+
+<span class="hljs-keyword">if</span> (score &gt;= <span class="hljs-number">90</span>) {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"A"</span>);
+} <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (score &gt;= <span class="hljs-number">70</span>) {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"B"</span>);   <span class="hljs-comment">// ← this runs</span>
+} <span class="hljs-keyword">else</span> {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"C"</span>);
+}
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>===</code> — strict equality (compares value AND type). Use this, not <code>==</code>.</li>
+<li><code>!==</code> — strict not-equal</li>
+<li><code>&gt;=</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&lt;</code> — comparison operators (same as Python)</li>
+<li><code>&amp;&amp;</code> — and | <code>||</code> — or | <code>!</code> — not</li>
+</ul>
+<hr>
+<h2 id="7-loops">7. Loops</h2>
+<p><strong>Run:</strong> <code>node day-01/05-control-flow.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// C-style for loop — use when you need the index</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">3</span>; i++) {
+  <span class="hljs-built_in">console</span>.log(i); <span class="hljs-comment">// 0, 1, 2</span>
+}
+
+<span class="hljs-comment">// for...of — use when you just need each item (like Python's for x in list)</span>
+<span class="hljs-keyword">const</span> fruits = [<span class="hljs-string">"apple"</span>, <span class="hljs-string">"banana"</span>, <span class="hljs-string">"cherry"</span>];
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> fruit <span class="hljs-keyword">of</span> fruits) {
+  <span class="hljs-built_in">console</span>.log(fruit); <span class="hljs-comment">// apple, banana, cherry</span>
+}
+
+<span class="hljs-comment">// while loop</span>
+<span class="hljs-keyword">let</span> count = <span class="hljs-number">0</span>;
+<span class="hljs-keyword">while</span> (count &lt; <span class="hljs-number">3</span>) {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"count:"</span>, count);
+  count++; <span class="hljs-comment">// count = count + 1</span>
+}
+</div></code></pre>
+<p><strong>Syntax breakdown — C-style <code>for</code> loop:</strong></p>
+<pre class="hljs"><code><div>for (let i = 0; i &lt; 3; i++)
+      ↑          ↑       ↑
+  start      condition  step
+</div></code></pre>
+<ul>
+<li><code>let i = 0</code> — start with <code>i</code> at 0</li>
+<li><code>i &lt; 3</code> — keep going while this is true</li>
+<li><code>i++</code> — add 1 to <code>i</code> after each loop</li>
+</ul>
+<blockquote>
+<p><strong>Python analogy:</strong> <code>for fruit in fruits:</code> ≈ <code>for (const fruit of fruits)</code></p>
+</blockquote>
+<hr>
+<h2 id="8-putting-it-together">8. Putting It Together</h2>
+<p><strong>Run:</strong> <code>node day-01/05-control-flow.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// A small function that uses arrays, objects, loops, and if statements</span>
+
+<span class="hljs-keyword">const</span> students = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span>, <span class="hljs-attr">score</span>: <span class="hljs-number">92</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">"Bob"</span>,   <span class="hljs-attr">score</span>: <span class="hljs-number">67</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">"Carol"</span>, <span class="hljs-attr">score</span>: <span class="hljs-number">81</span> },
+];
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">getGrade</span>(<span class="hljs-params">score</span>) </span>{
+  <span class="hljs-keyword">if</span> (score &gt;= <span class="hljs-number">90</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">"A"</span>;
+  <span class="hljs-keyword">if</span> (score &gt;= <span class="hljs-number">80</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">"B"</span>;
+  <span class="hljs-keyword">if</span> (score &gt;= <span class="hljs-number">70</span>) <span class="hljs-keyword">return</span> <span class="hljs-string">"C"</span>;
+  <span class="hljs-keyword">return</span> <span class="hljs-string">"F"</span>;
+}
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> student <span class="hljs-keyword">of</span> students) {
+  <span class="hljs-keyword">const</span> grade = getGrade(student.score);
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">`<span class="hljs-subst">${student.name}</span>: <span class="hljs-subst">${student.score}</span> → <span class="hljs-subst">${grade}</span>`</span>);
+}
+<span class="hljs-comment">// Alice: 92 → A</span>
+<span class="hljs-comment">// Bob: 67 → F</span>
+<span class="hljs-comment">// Carol: 81 → B</span>
+</div></code></pre>
+<hr>
+<h2 id="9-syntax-notes-summary">9. Syntax Notes Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>const</code> / <code>let</code></td>
+<td>Declare a variable</td>
+</tr>
+<tr>
+<td><code>&quot;...&quot;</code> / <code>'...'</code></td>
+<td>String</td>
+</tr>
+<tr>
+<td><code>`...${expr}...`</code></td>
+<td>Template literal — embed expressions</td>
+</tr>
+<tr>
+<td><code>[1, 2, 3]</code></td>
+<td>Array (ordered list)</td>
+</tr>
+<tr>
+<td><code>arr[0]</code></td>
+<td>Access element by index</td>
+</tr>
+<tr>
+<td><code>arr.push(x)</code></td>
+<td>Add to end of array</td>
+</tr>
+<tr>
+<td><code>{ key: value }</code></td>
+<td>Object (key-value pairs)</td>
+</tr>
+<tr>
+<td><code>obj.key</code></td>
+<td>Access object property</td>
+</tr>
+<tr>
+<td><code>function name(p) {}</code></td>
+<td>Function declaration</td>
+</tr>
+<tr>
+<td><code>(p) =&gt; {}</code></td>
+<td>Arrow function</td>
+</tr>
+<tr>
+<td><code>return</code></td>
+<td>Send a value back from a function</td>
+</tr>
+<tr>
+<td><code>===</code></td>
+<td>Strict equality</td>
+</tr>
+<tr>
+<td><code>for (let i = 0; ...)</code></td>
+<td>C-style loop (with index)</td>
+</tr>
+<tr>
+<td><code>for (const x of arr)</code></td>
+<td>Loop over items (no index needed)</td>
+</tr>
+<tr>
+<td><code>//</code></td>
+<td>Comment</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="10-exercises">10. Exercises</h2>
+<p>Try these yourself before looking at the solutions.</p>
+<p><strong>Exercise 1</strong><br>
+Create variables for your name, age, and whether you like coding (<code>true</code>/<code>false</code>). Log a sentence using a template literal:<br>
+<code>&quot;My name is Alice, I am 30 years old, and I like coding: true&quot;</code></p>
+<p><strong>Exercise 2</strong><br>
+Create an array of 5 numbers. Write a loop that prints each number and whether it is even or odd.<br>
+Hint: <code>n % 2 === 0</code> is <code>true</code> if <code>n</code> is even.</p>
+<p><strong>Exercise 3</strong><br>
+Create an object representing a book with properties: <code>title</code>, <code>author</code>, <code>year</code>, <code>available</code> (boolean).<br>
+Log each property on its own line in the format: <code>&quot;title: The Hobbit&quot;</code>.</p>
+<p><strong>Exercise 4</strong><br>
+Write a function <code>isEven(n)</code> that returns <code>true</code> if <code>n</code> is even and <code>false</code> if odd. Test it with a few numbers.</p>
+<p><strong>Exercise 5</strong><br>
+Create an array of objects, where each object has a <code>name</code> and <code>price</code> (number). Loop through the array and print each item, marking items over 100 as <code>&quot;expensive&quot;</code> and others as <code>&quot;affordable&quot;</code>.</p>
+<hr>
+<h2 id="11-solutions">11. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex1.js</span>
+<span class="hljs-keyword">const</span> myName = <span class="hljs-string">"Alice"</span>;
+<span class="hljs-keyword">const</span> myAge = <span class="hljs-number">30</span>;
+<span class="hljs-keyword">const</span> likesCoding = <span class="hljs-literal">true</span>;
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">`My name is <span class="hljs-subst">${myName}</span>, I am <span class="hljs-subst">${myAge}</span> years old, and I like coding: <span class="hljs-subst">${likesCoding}</span>`</span>);
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex2.js</span>
+<span class="hljs-keyword">const</span> numbers = [<span class="hljs-number">3</span>, <span class="hljs-number">8</span>, <span class="hljs-number">15</span>, <span class="hljs-number">22</span>, <span class="hljs-number">7</span>];
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> n <span class="hljs-keyword">of</span> numbers) {
+  <span class="hljs-keyword">if</span> (n % <span class="hljs-number">2</span> === <span class="hljs-number">0</span>) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">`<span class="hljs-subst">${n}</span> is even`</span>);
+  } <span class="hljs-keyword">else</span> {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">`<span class="hljs-subst">${n}</span> is odd`</span>);
+  }
+}
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex3.js</span>
+<span class="hljs-keyword">const</span> book = {
+  <span class="hljs-attr">title</span>: <span class="hljs-string">"The Hobbit"</span>,
+  <span class="hljs-attr">author</span>: <span class="hljs-string">"J.R.R. Tolkien"</span>,
+  <span class="hljs-attr">year</span>: <span class="hljs-number">1937</span>,
+  <span class="hljs-attr">available</span>: <span class="hljs-literal">true</span>,
+};
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">`title: <span class="hljs-subst">${book.title}</span>`</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">`author: <span class="hljs-subst">${book.author}</span>`</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">`year: <span class="hljs-subst">${book.year}</span>`</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">`available: <span class="hljs-subst">${book.available}</span>`</span>);
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex4.js</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">isEven</span>(<span class="hljs-params">n</span>) </span>{
+  <span class="hljs-keyword">return</span> n % <span class="hljs-number">2</span> === <span class="hljs-number">0</span>; <span class="hljs-comment">// the comparison itself produces true or false</span>
+}
+
+<span class="hljs-built_in">console</span>.log(isEven(<span class="hljs-number">4</span>));  <span class="hljs-comment">// true</span>
+<span class="hljs-built_in">console</span>.log(isEven(<span class="hljs-number">7</span>));  <span class="hljs-comment">// false</span>
+<span class="hljs-built_in">console</span>.log(isEven(<span class="hljs-number">0</span>));  <span class="hljs-comment">// true</span>
+</div></code></pre>
+<h3 id="exercise-5">Exercise 5</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex5.js</span>
+<span class="hljs-keyword">const</span> items = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">"Book"</span>, <span class="hljs-attr">price</span>: <span class="hljs-number">15</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">"Laptop"</span>, <span class="hljs-attr">price</span>: <span class="hljs-number">1200</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">"Pen"</span>, <span class="hljs-attr">price</span>: <span class="hljs-number">2</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">"Headphones"</span>, <span class="hljs-attr">price</span>: <span class="hljs-number">150</span> },
+];
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> item <span class="hljs-keyword">of</span> items) {
+  <span class="hljs-keyword">const</span> label = item.price &gt; <span class="hljs-number">100</span> ? <span class="hljs-string">"expensive"</span> : <span class="hljs-string">"affordable"</span>;
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">`<span class="hljs-subst">${item.name}</span> ($<span class="hljs-subst">${item.price}</span>) — <span class="hljs-subst">${label}</span>`</span>);
+}
+</div></code></pre>
+<p><strong>New syntax:</strong> <code>condition ? valueIfTrue : valueIfFalse</code> — the <strong>ternary operator</strong>. A compact one-line if/else.</p>
+<hr>
+<h2 id="12-recap">12. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>const</code></td>
+<td>Variable that won't be reassigned</td>
+</tr>
+<tr>
+<td><code>let</code></td>
+<td>Variable that will be reassigned</td>
+</tr>
+<tr>
+<td>String</td>
+<td>Text in quotes; use backticks for template literals</td>
+</tr>
+<tr>
+<td>Number</td>
+<td>Any numeric value — integer or decimal</td>
+</tr>
+<tr>
+<td>Boolean</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td>Array <code>[]</code></td>
+<td>Ordered list; access by index starting at 0</td>
+</tr>
+<tr>
+<td>Object <code>{}</code></td>
+<td>Key-value pairs; access with <code>.key</code> or <code>[&quot;key&quot;]</code></td>
+</tr>
+<tr>
+<td>Function</td>
+<td>Reusable block; <code>return</code> sends the value back</td>
+</tr>
+<tr>
+<td>Arrow function</td>
+<td><code>(params) =&gt; expression</code> — shorter syntax</td>
+</tr>
+<tr>
+<td><code>if / else if / else</code></td>
+<td>Conditional branching</td>
+</tr>
+<tr>
+<td><code>for</code> / <code>for...of</code> / <code>while</code></td>
+<td>Loops</td>
+</tr>
+<tr>
+<td><code>===</code></td>
+<td>Strict equality — always prefer over <code>==</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 2:</strong> Node.js fundamentals — what Node is, how it differs from the browser, and how to split code across files using <code>require()</code> and <code>module.exports</code>.</p>
+<hr>
+<h2 id="13-qa">13. Q&amp;A</h2>
+<p><strong>Q: What is the difference between template literals and string concatenation?</strong><br>
+Use backticks with <code>${}</code> for variables — cleaner than joining with <code>+</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> message = <span class="hljs-string">`<span class="hljs-subst">${firstName}</span> is <span class="hljs-subst">${age}</span> years old.`</span>;  <span class="hljs-comment">// template literal</span>
+<span class="hljs-keyword">const</span> message = firstName + <span class="hljs-string">" is "</span> + age + <span class="hljs-string">" years old."</span>;  <span class="hljs-comment">// concatenation</span>
+</div></code></pre>
+<p>Both work. Template literals are preferred.</p>
+<hr>
+<p><strong>Q: What exactly is <code>console</code>? Is <code>.log</code> a function?</strong><br>
+<code>console</code> is an object (a toolbox). <code>.log</code> is a method inside it (a tool). The dot <code>.</code> means &quot;go inside this object and get something&quot;:</p>
+<pre class="hljs"><code><div><span class="hljs-built_in">console</span>        <span class="hljs-comment">// the object</span>
+<span class="hljs-built_in">console</span>.log    <span class="hljs-comment">// the method (it's a function stored inside the object)</span>
+<span class="hljs-built_in">console</span>.log()  <span class="hljs-comment">// calling that method</span>
+</div></code></pre>
+<hr>
+<p><strong>Q: What is the difference between the C-style <code>for</code> loop and <code>for...of</code>?</strong></p>
+<ul>
+<li>C-style — use when you need the index number</li>
+<li><code>for...of</code> — use when you just need each item (like Python's <code>for x in list</code>)</li>
+</ul>
+<pre class="hljs"><code><div><span class="hljs-comment">// C-style — gives you i</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; colors.length; i++) {
+  <span class="hljs-built_in">console</span>.log(i, colors[i]);
+}
+
+<span class="hljs-comment">// for...of — cleaner, Python-like</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> color <span class="hljs-keyword">of</span> colors) {
+  <span class="hljs-built_in">console</span>.log(color);
+}
+</div></code></pre>
+<hr>
+<p><strong>Q: Are semicolons required?</strong><br>
+No — JavaScript inserts them automatically (called ASI). Most developers add them for consistency. In real projects, a linter enforces one style for the whole team.</p>
+<hr>
+<p><strong>Q: What is the difference between <code>return</code> and <code>console.log()</code> inside a function?</strong></p>
+<ul>
+<li><code>return</code> — gives the value back to whoever called the function, so it can be reused</li>
+<li><code>console.log()</code> — prints to the terminal but the function returns <code>undefined</code></li>
+</ul>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">isEven</span>(<span class="hljs-params">n</span>) </span>{
+  <span class="hljs-keyword">return</span> n % <span class="hljs-number">2</span> === <span class="hljs-number">0</span>;  <span class="hljs-comment">// returns true or false — reusable</span>
+}
+
+<span class="hljs-keyword">const</span> result = isEven(<span class="hljs-number">4</span>); <span class="hljs-comment">// result is true</span>
+<span class="hljs-built_in">console</span>.log(result);      <span class="hljs-comment">// now print it</span>
+</div></code></pre>
+<hr>
+<p><strong>Q: Can <code>console.log()</code> print anything?</strong><br>
+Yes — strings, numbers, booleans, expressions, arrays, objects — same as Python's <code>print()</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-built_in">console</span>.log(<span class="hljs-string">"hello"</span>);         <span class="hljs-comment">// string</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-number">42</span>);              <span class="hljs-comment">// number</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-literal">true</span>);            <span class="hljs-comment">// boolean</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-number">2</span> + <span class="hljs-number">2</span>);           <span class="hljs-comment">// expression → 4</span>
+<span class="hljs-built_in">console</span>.log([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>]);       <span class="hljs-comment">// array</span>
+<span class="hljs-built_in">console</span>.log({ <span class="hljs-attr">name</span>: <span class="hljs-string">"Sam"</span> }); <span class="hljs-comment">// object</span>
+</div></code></pre>
+
+</body>
+</html>

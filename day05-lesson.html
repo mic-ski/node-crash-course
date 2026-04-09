@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day05-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-5--your-first-http-server">Day 5 — Your First HTTP Server</h1>
+<p><strong>Day goal:</strong> Build a working HTTP server in Node.js, understand how requests and responses work, use status codes and headers, and write basic routing.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Days 1–4 were foundations — JavaScript, Node modules, files, async. Today you build something you can actually open in a browser. This is the core of all backend development. Day 6 replaces this raw <code>http</code> module code with Express, which does the same thing but with much less boilerplate.</p>
+<hr>
+<h2 id="1-how-http-works">1. How HTTP Works</h2>
+<p>Every time your browser loads a page, it sends an <strong>HTTP request</strong> and gets back an <strong>HTTP response</strong>.</p>
+<pre class="hljs"><code><div>Browser                         Server
+  |                               |
+  |  GET /users HTTP/1.1          |
+  |  Host: localhost:3000         |
+  | ─────────────────────────── &gt; |
+  |                               |  (your Node code runs here)
+  |  HTTP/1.1 200 OK              |
+  |  Content-Type: application/json
+  |  [{&quot;id&quot;:1,&quot;name&quot;:&quot;Alice&quot;}]    |
+  | &lt; ─────────────────────────── |
+</div></code></pre>
+<p><strong>Request</strong> — sent by the client (browser, app, <code>curl</code>):</p>
+<ul>
+<li>Method — what to do (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>)</li>
+<li>URL — which resource (<code>/users</code>, <code>/about</code>)</li>
+<li>Headers — metadata (<code>Content-Type</code>, <code>Authorization</code>, etc.)</li>
+<li>Body — data sent with <code>POST</code>/<code>PUT</code> (covered Day 8)</li>
+</ul>
+<p><strong>Response</strong> — sent by the server (your Node code):</p>
+<ul>
+<li>Status code — result number (<code>200</code>, <code>404</code>, <code>500</code>)</li>
+<li>Headers — metadata about the response</li>
+<li>Body — the actual content (HTML, JSON, text)</li>
+</ul>
+<hr>
+<h2 id="2-your-first-server">2. Your First Server</h2>
+<p><strong>Run:</strong> <code>node day-05/01-hello-server.js</code><br>
+Then open <code>http://localhost:3000</code> in your browser.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-hello-server.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>); <span class="hljs-comment">// Node built-in</span>
+
+<span class="hljs-comment">// http.createServer(callback) — callback runs on every request</span>
+<span class="hljs-comment">// Node passes req and res in automatically</span>
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> }); <span class="hljs-comment">// status + headers</span>
+  res.end(<span class="hljs-string">"Hello from Node.js!\n"</span>);                      <span class="hljs-comment">// body + close</span>
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server running at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>http.createServer(fn)</code> — <code>fn</code> is a callback, called on every request</li>
+<li><code>req</code> — the incoming request object (read from it)</li>
+<li><code>res</code> — the outgoing response object (write to it)</li>
+<li><code>res.writeHead(code, headersObject)</code> — set status code and headers</li>
+<li><code>res.end(body)</code> — send the body and finish the response. Always call this — if you forget it, the browser will hang waiting.</li>
+<li><code>server.listen(port, fn)</code> — start the server; <code>fn</code> runs once when ready</li>
+</ul>
+<blockquote>
+<p><strong>Port:</strong> A number that identifies which program on the machine should receive the connection. Port <code>3000</code> is common for development. Port <code>80</code> is standard HTTP, <code>443</code> is HTTPS.</p>
+</blockquote>
+<hr>
+<h2 id="3-inspecting-the-request">3. Inspecting the Request</h2>
+<p><strong>Run:</strong> <code>node day-05/02-inspect-request.js</code><br>
+Visit different URLs and watch the terminal.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-inspect-request.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>);
+
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Method:"</span>, req.method);   <span class="hljs-comment">// "GET"</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"URL:"</span>, req.url);         <span class="hljs-comment">// "/about"</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Headers:"</span>, req.headers); <span class="hljs-comment">// { host: 'localhost:3000', ... }</span>
+
+  res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+  res.end(<span class="hljs-string">"You requested: "</span> + req.method + <span class="hljs-string">" "</span> + req.url + <span class="hljs-string">"\n"</span>);
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><code>req.url</code> always starts with <code>/</code>. Visiting <code>http://localhost:3000/about</code> gives <code>req.url === &quot;/about&quot;</code>.</p>
+<hr>
+<h2 id="4-status-codes">4. Status Codes</h2>
+<p>Every HTTP response includes a <strong>status code</strong> — a 3-digit number telling the client what happened.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Name</th>
+<th>When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200</code></td>
+<td>OK</td>
+<td>Request succeeded</td>
+</tr>
+<tr>
+<td><code>201</code></td>
+<td>Created</td>
+<td>New resource was created (often after POST)</td>
+</tr>
+<tr>
+<td><code>301</code></td>
+<td>Moved Permanently</td>
+<td>Redirect to a new URL</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>Bad Request</td>
+<td>Client sent invalid data</td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Unauthorized</td>
+<td>Not logged in</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>Forbidden</td>
+<td>Logged in but not allowed</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Not Found</td>
+<td>URL doesn't exist</td>
+</tr>
+<tr>
+<td><code>500</code></td>
+<td>Internal Server Error</td>
+<td>Server crashed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Run:</strong> <code>node day-05/03-status-codes.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-status-codes.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>);
+
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"200 OK\n"</span>);
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/created"</span>) {
+    res.writeHead(<span class="hljs-number">201</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"201 Created\n"</span>);
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/bad"</span>) {
+    res.writeHead(<span class="hljs-number">400</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"400 Bad Request\n"</span>);
+  } <span class="hljs-keyword">else</span> {
+    res.writeHead(<span class="hljs-number">404</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"404 Not Found — "</span> + req.url + <span class="hljs-string">" does not exist\n"</span>);
+  }
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<hr>
+<h2 id="5-headers">5. Headers</h2>
+<p><strong>Headers</strong> are key-value pairs sent with every request and response. They describe the data without being the data itself.</p>
+<p>The most important response header: <strong><code>Content-Type</code></strong> — tells the client how to interpret the body.</p>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text/plain</code></td>
+<td>Plain text</td>
+</tr>
+<tr>
+<td><code>text/html</code></td>
+<td>HTML — browser will render it</td>
+</tr>
+<tr>
+<td><code>application/json</code></td>
+<td>JSON data — the standard for APIs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Run:</strong> <code>node day-05/04-headers.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-headers.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>);
+
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/html"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/html"</span> });
+    res.end(<span class="hljs-string">"&lt;h1&gt;Hello&lt;/h1&gt;&lt;p&gt;This is &lt;strong&gt;HTML&lt;/strong&gt;&lt;/p&gt;"</span>);
+
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/json"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"application/json"</span> });
+    res.end(<span class="hljs-built_in">JSON</span>.stringify({ <span class="hljs-attr">message</span>: <span class="hljs-string">"Hello"</span>, <span class="hljs-attr">status</span>: <span class="hljs-string">"ok"</span> }));
+
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/custom"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, {
+      <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span>,
+      <span class="hljs-string">"X-Powered-By"</span>: <span class="hljs-string">"Node.js"</span>,
+      <span class="hljs-string">"Cache-Control"</span>: <span class="hljs-string">"no-cache"</span>,
+    });
+    res.end(<span class="hljs-string">"Response with custom headers\n"</span>);
+  }
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Syntax note:</strong> <code>JSON.stringify(obj)</code> converts a JavaScript object to a JSON string — the opposite of <code>JSON.parse()</code>.</p>
+<blockquote>
+<p><strong>Tip:</strong> Open browser DevTools → Network tab → click a request → Headers section to see all headers in both directions.</p>
+</blockquote>
+<hr>
+<h2 id="6-routing">6. Routing</h2>
+<p><strong>Routing</strong> means: send a different response depending on the URL (and method). It's the core logic of any web server.</p>
+<p><strong>Run:</strong> <code>node day-05/05-routing.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 05-routing.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>);
+
+<span class="hljs-keyword">const</span> users = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span>, <span class="hljs-attr">role</span>: <span class="hljs-string">"admin"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Bob"</span>,   <span class="hljs-attr">role</span>: <span class="hljs-string">"user"</span>  },
+];
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">sendJSON</span>(<span class="hljs-params">res, statusCode, data</span>) </span>{
+  res.writeHead(statusCode, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"application/json"</span> });
+  res.end(<span class="hljs-built_in">JSON</span>.stringify(data));
+}
+
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> method = req.method;
+  <span class="hljs-keyword">const</span> url = req.url;
+
+  <span class="hljs-keyword">if</span> (method === <span class="hljs-string">"GET"</span> &amp;&amp; url === <span class="hljs-string">"/"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"Welcome!\n"</span>);
+
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (method === <span class="hljs-string">"GET"</span> &amp;&amp; url === <span class="hljs-string">"/users"</span>) {
+    sendJSON(res, <span class="hljs-number">200</span>, users);
+
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (method === <span class="hljs-string">"GET"</span> &amp;&amp; url === <span class="hljs-string">"/about"</span>) {
+    sendJSON(res, <span class="hljs-number">200</span>, { <span class="hljs-attr">name</span>: <span class="hljs-string">"Day 5 Server"</span>, <span class="hljs-attr">version</span>: <span class="hljs-string">"1.0"</span> });
+
+  } <span class="hljs-keyword">else</span> {
+    sendJSON(res, <span class="hljs-number">404</span>, { <span class="hljs-attr">error</span>: <span class="hljs-string">"Route not found: "</span> + url });
+  }
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Pattern:</strong> <code>if (method === &quot;GET&quot; &amp;&amp; url === &quot;/path&quot;)</code> — check both method and URL. This is exactly what Express does under the hood, just with nicer syntax.</p>
+<hr>
+<h2 id="7-why-express-preview">7. Why Express? (Preview)</h2>
+<p>The raw <code>http</code> module works but gets tedious fast:</p>
+<ul>
+<li>You write <code>if/else</code> for every route manually</li>
+<li>Parsing URL parameters is painful</li>
+<li>You repeat <code>writeHead</code> + <code>JSON.stringify</code> everywhere</li>
+<li>Handling <code>POST</code> bodies requires extra work</li>
+</ul>
+<p>Day 6 introduces <strong>Express</strong> — a thin layer on top of <code>http</code> that handles all of this cleanly.</p>
+<hr>
+<h2 id="8-syntax-notes">8. Syntax Notes</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http.createServer(fn)</code></td>
+<td>Create a server; <code>fn</code> runs on every request</td>
+</tr>
+<tr>
+<td><code>req.method</code></td>
+<td>HTTP method string: <code>&quot;GET&quot;</code>, <code>&quot;POST&quot;</code>, etc.</td>
+</tr>
+<tr>
+<td><code>req.url</code></td>
+<td>URL path string: <code>&quot;/&quot;</code>, <code>&quot;/users&quot;</code>, etc.</td>
+</tr>
+<tr>
+<td><code>req.headers</code></td>
+<td>Object with all request headers</td>
+</tr>
+<tr>
+<td><code>res.writeHead(code, {})</code></td>
+<td>Set status code + response headers</td>
+</tr>
+<tr>
+<td><code>res.end(body)</code></td>
+<td>Send body and finish the response</td>
+</tr>
+<tr>
+<td><code>server.listen(port, fn)</code></td>
+<td>Start server; <code>fn</code> runs once when ready</td>
+</tr>
+<tr>
+<td><code>JSON.stringify(obj)</code></td>
+<td>Convert JS object → JSON string</td>
+</tr>
+<tr>
+<td><code>JSON.parse(str)</code></td>
+<td>Convert JSON string → JS object</td>
+</tr>
+<tr>
+<td><code>localhost</code></td>
+<td>Your own machine — same as <code>127.0.0.1</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="9-exercises">9. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+Create a server on port <code>3000</code> with two routes:</p>
+<ul>
+<li><code>GET /</code> — responds with <code>&quot;Home page&quot;</code> as plain text, status <code>200</code></li>
+<li><code>GET /hello</code> — responds with <code>&quot;Hello, world!&quot;</code> as plain text, status <code>200</code></li>
+<li>Everything else — status <code>404</code>, plain text <code>&quot;Not found&quot;</code></li>
+</ul>
+<p><strong>Exercise 2</strong><br>
+Add a <code>GET /info</code> route to your server from Exercise 1 that responds with a JSON object containing: your name (or any name), the current date (<code>new Date().toString()</code>), and the Node version (<code>process.version</code>).</p>
+<p><strong>Exercise 3</strong><br>
+Create a server with a <code>GET /number</code> route that responds with a random number between 1 and 100 as JSON: <code>{ &quot;number&quot;: 42 }</code>. Hint: <code>Math.floor(Math.random() * 100) + 1</code>.</p>
+<p><strong>Exercise 4</strong><br>
+Build a small server that serves different <code>Content-Type</code> headers:</p>
+<ul>
+<li><code>GET /text</code> → <code>text/plain</code></li>
+<li><code>GET /html</code> → <code>text/html</code> with a small HTML page</li>
+<li><code>GET /json</code> → <code>application/json</code> with any object</li>
+</ul>
+<p>Open each in the browser and observe how the browser renders them differently.</p>
+<p><strong>Exercise 5</strong><br>
+Add a <code>console.log</code> to your server that prints every request in the format:<br>
+<code>[2026-04-02T10:00:00.000Z] GET /users</code><br>
+Hint: <code>new Date().toISOString()</code> gives the timestamp.</p>
+<hr>
+<h2 id="10-solutions">10. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex1-server.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>);
+
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">if</span> (req.method === <span class="hljs-string">"GET"</span> &amp;&amp; req.url === <span class="hljs-string">"/"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"Home page\n"</span>);
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.method === <span class="hljs-string">"GET"</span> &amp;&amp; req.url === <span class="hljs-string">"/hello"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"Hello, world!\n"</span>);
+  } <span class="hljs-keyword">else</span> {
+    res.writeHead(<span class="hljs-number">404</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"Not found\n"</span>);
+  }
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Add inside the server from Exercise 1:</span>
+} <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.method === <span class="hljs-string">"GET"</span> &amp;&amp; req.url === <span class="hljs-string">"/info"</span>) {
+  res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"application/json"</span> });
+  res.end(<span class="hljs-built_in">JSON</span>.stringify({
+    <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span>,
+    <span class="hljs-attr">date</span>: <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toString(),
+    <span class="hljs-attr">nodeVersion</span>: process.version,
+  }));
+}
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex3-random.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>);
+
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">if</span> (req.method === <span class="hljs-string">"GET"</span> &amp;&amp; req.url === <span class="hljs-string">"/number"</span>) {
+    <span class="hljs-keyword">const</span> number = <span class="hljs-built_in">Math</span>.floor(<span class="hljs-built_in">Math</span>.random() * <span class="hljs-number">100</span>) + <span class="hljs-number">1</span>;
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"application/json"</span> });
+    res.end(<span class="hljs-built_in">JSON</span>.stringify({ <span class="hljs-attr">number</span>: number }));
+  } <span class="hljs-keyword">else</span> {
+    res.writeHead(<span class="hljs-number">404</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"Not found\n"</span>);
+  }
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex4-content-types.js</span>
+<span class="hljs-keyword">const</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">"http"</span>);
+
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/text"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"This is plain text."</span>);
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/html"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/html"</span> });
+    res.end(<span class="hljs-string">"&lt;h1&gt;Hello&lt;/h1&gt;&lt;p&gt;This is an &lt;em&gt;HTML&lt;/em&gt; page.&lt;/p&gt;"</span>);
+  } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (req.url === <span class="hljs-string">"/json"</span>) {
+    res.writeHead(<span class="hljs-number">200</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"application/json"</span> });
+    res.end(<span class="hljs-built_in">JSON</span>.stringify({ <span class="hljs-attr">language</span>: <span class="hljs-string">"Node.js"</span>, <span class="hljs-attr">day</span>: <span class="hljs-number">5</span> }));
+  } <span class="hljs-keyword">else</span> {
+    res.writeHead(<span class="hljs-number">404</span>, { <span class="hljs-string">"Content-Type"</span>: <span class="hljs-string">"text/plain"</span> });
+    res.end(<span class="hljs-string">"Not found\n"</span>);
+  }
+});
+
+server.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-5">Exercise 5</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Add at the top of the request handler:</span>
+<span class="hljs-keyword">const</span> server = http.createServer(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> timestamp = <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toISOString();
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"["</span> + timestamp + <span class="hljs-string">"] "</span> + req.method + <span class="hljs-string">" "</span> + req.url);
+
+  <span class="hljs-comment">// ... rest of your routes</span>
+});
+</div></code></pre>
+<hr>
+<h2 id="11-recap">11. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP</td>
+<td>Protocol for sending requests and responses over the network</td>
+</tr>
+<tr>
+<td>Request</td>
+<td>What the client sends: method + URL + headers + (body)</td>
+</tr>
+<tr>
+<td>Response</td>
+<td>What the server sends back: status code + headers + body</td>
+</tr>
+<tr>
+<td><code>http.createServer</code></td>
+<td>Create a Node HTTP server</td>
+</tr>
+<tr>
+<td><code>req.method</code></td>
+<td>The HTTP method (<code>GET</code>, <code>POST</code>, etc.)</td>
+</tr>
+<tr>
+<td><code>req.url</code></td>
+<td>The URL path (<code>/</code>, <code>/users</code>, etc.)</td>
+</tr>
+<tr>
+<td><code>res.writeHead</code></td>
+<td>Set status code and headers</td>
+</tr>
+<tr>
+<td><code>res.end</code></td>
+<td>Send the response body and finish</td>
+</tr>
+<tr>
+<td>Status codes</td>
+<td>200=OK, 404=Not Found, 500=Server Error</td>
+</tr>
+<tr>
+<td><code>Content-Type</code></td>
+<td>Header that tells the client what format the body is in</td>
+</tr>
+<tr>
+<td><code>JSON.stringify</code></td>
+<td>Convert JS object → JSON string for sending</td>
+</tr>
+<tr>
+<td>Routing</td>
+<td>Matching a method + URL to a specific response</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 6:</strong> Express — a framework that wraps the <code>http</code> module with cleaner routing (<code>app.get()</code>), automatic JSON handling, and much less repetition.</p>
+<hr>
+<h2 id="12-qa">12. Q&amp;A</h2>
+<p><em>(Questions from the lesson will be added here.)</em></p>
+
+</body>
+</html>

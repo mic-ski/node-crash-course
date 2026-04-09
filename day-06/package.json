@@ -1,0 +1,9 @@
+{
+  "name": "day-06",
+  "version": "1.0.0",
+  "description": "Day 6 — Express basics",
+  "main": "01-hello-express.js",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

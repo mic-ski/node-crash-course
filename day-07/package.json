@@ -1,0 +1,9 @@
+{
+  "name": "day-07",
+  "version": "1.0.0",
+  "description": "Day 7 — Params, query strings, and JSON APIs",
+  "main": "01-params.js",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

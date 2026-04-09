@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day02-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+	background-color: #1e1e1e;
+	color: #d4d4d4;
+}
+
+a {
+	color: #4fc1ff;
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid #444;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom: 1px solid #444;
+	color: #ffffff;
+}
+
+h2, h3, h4, h5, h6 {
+	color: #e0e0e0;
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid #555;
+	color: #ffffff;
+	background-color: #2d2d2d;
+	padding: 5px 10px;
+}
+
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid #3a3a3a;
+}
+
+table > tbody > tr:nth-child(even) {
+	background-color: #252525;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left: 5px solid #007acc;
+	background: rgba(0, 122, 204, 0.1);
+	color: #b0b0b0;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+pre {
+	background-color: #2d2d2d;
+	border: 1px solid #3a3a3a;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	padding: 16px;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #ce9178;
+	font-size: inherit;
+	background-color: #2d2d2d;
+	padding: 1px 4px;
+	border-radius: 3px;
+}
+
+strong {
+	color: #ffffff;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+.page {
+	page-break-after: always;
+}
+</style>
+
+<style>
+/* Tomorrow Night Theme for dark mode */
+
+.hljs-comment,
+.hljs-quote {
+	color: #7c7c7c;
+}
+
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #f2777a;
+}
+
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f99157;
+}
+
+.hljs-attribute {
+	color: #ffcc66;
+}
+
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #99cc99;
+}
+
+.hljs-title,
+.hljs-section {
+	color: #6699cc;
+}
+
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #cc99cc;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #cccccc;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark'
+    });
+  </script>
+<h1 id="day-2--nodejs-fundamentals">Day 2 — Node.js Fundamentals</h1>
+<p><strong>Day goal:</strong> Understand what Node.js is, how it differs from the browser, and how to split code across files using <code>require()</code> and <code>module.exports</code>.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Day 1 was pure JavaScript syntax. Today we step into Node.js itself — the runtime that lets JavaScript run outside a browser. Everything from Day 3 onward (files, servers, Express) depends on understanding this layer.</p>
+<hr>
+<h2 id="1-what-is-nodejs">1. What is Node.js?</h2>
+<p>Node.js is a <strong>runtime</strong> — a program that runs JavaScript on your computer (or a server), outside of any browser.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Browser JS</th>
+<th>Node.js</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runs in</td>
+<td>Chrome, Firefox, etc.</td>
+<td>Your terminal</td>
+</tr>
+<tr>
+<td>Can access</td>
+<td>The webpage (DOM)</td>
+<td>Your file system, network</td>
+</tr>
+<tr>
+<td>Main use</td>
+<td>Making websites interactive</td>
+<td>Backend servers, scripts, tools</td>
+</tr>
+</tbody>
+</table>
+<p>Node uses the same JavaScript language, but adds its own tools on top (file system access, HTTP servers, etc.).</p>
+<blockquote>
+<p><strong>Python analogy:</strong> Python the language runs inside CPython (the runtime). JavaScript the language runs inside Node.js (or a browser). Same idea.</p>
+</blockquote>
+<hr>
+<h2 id="2-the-node-runtime-and-globals">2. The Node Runtime and Globals</h2>
+<p>When Node runs a <code>.js</code> file, it gives you a few <strong>global variables</strong> for free — no import needed.</p>
+<table>
+<thead>
+<tr>
+<th>Global</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>__filename</code></td>
+<td>Full path to the current file (string)</td>
+</tr>
+<tr>
+<td><code>__dirname</code></td>
+<td>Full path to the current folder (string)</td>
+</tr>
+<tr>
+<td><code>process</code></td>
+<td>Object with info about the running program</td>
+</tr>
+<tr>
+<td><code>console</code></td>
+<td>Logging (same as browser)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Run:</strong> <code>node 01-globals.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-globals.js</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"This file is:"</span>, __filename);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"This folder is:"</span>, __dirname);
+</div></code></pre>
+<hr>
+<h2 id="3-the-process-object">3. The <code>process</code> Object</h2>
+<p><code>process</code> is a global object that describes the running Node program.</p>
+<p><strong>Run:</strong> <code>node 02-process.js</code> — then try <code>node 02-process.js hello world</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-process.js</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Platform:"</span>, process.platform);   <span class="hljs-comment">// 'win32', 'linux', 'darwin'</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Node version:"</span>, process.version); <span class="hljs-comment">// e.g. 'v20.11.0'</span>
+
+<span class="hljs-comment">// process.argv is an array of command-line arguments</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"All arguments:"</span>, process.argv);
+
+<span class="hljs-comment">// Slice off the first 2 (node path + script path) to get YOUR args</span>
+<span class="hljs-keyword">const</span> myArgs = process.argv.slice(<span class="hljs-number">2</span>);
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Your arguments:"</span>, myArgs);
+</div></code></pre>
+<p><strong>Syntax note:</strong> <code>.slice(2)</code> on an array means &quot;give me everything from index 2 onward.&quot; Same as Python's <code>my_list[2:]</code>.</p>
+<hr>
+<h2 id="4-modules-and-require">4. Modules and <code>require()</code></h2>
+<p>In Node, every <code>.js</code> file is a <strong>module</strong> — a self-contained chunk of code.</p>
+<p>To share code between files you use two things:</p>
+<ul>
+<li><code>module.exports</code> — in the file that <strong>gives</strong> something</li>
+<li><code>require()</code> — in the file that <strong>receives</strong> something</li>
+</ul>
+<h3 id="exporting-one-thing">Exporting one thing</h3>
+<p><strong>File:</strong> <code>03-mymath.js</code> (the module)</p>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params">a, b</span>) </span>{
+  <span class="hljs-keyword">return</span> a + b;
+}
+
+<span class="hljs-built_in">module</span>.exports = add; <span class="hljs-comment">// hand the function to whoever requires this file</span>
+</div></code></pre>
+<p><strong>File:</strong> <code>04-require-demo.js</code> (the consumer)</p>
+<p><strong>Run:</strong> <code>node 04-require-demo.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> add = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./03-mymath"</span>); <span class="hljs-comment">// load the file, get back the function</span>
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-keyword">typeof</span> add);    <span class="hljs-comment">// → 'function'</span>
+<span class="hljs-built_in">console</span>.log(add(<span class="hljs-number">3</span>, <span class="hljs-number">5</span>));     <span class="hljs-comment">// → 8</span>
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>&quot;./&quot;</code> means &quot;look in the same folder as this file&quot;</li>
+<li>No need to write <code>.js</code> — Node adds it automatically</li>
+<li><code>require()</code> returns whatever the module set as <code>module.exports</code></li>
+</ul>
+<h3 id="exporting-multiple-things">Exporting multiple things</h3>
+<p><strong>File:</strong> <code>05-multi-export.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a + b; }
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">subtract</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a - b; }
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">multiply</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a * b; }
+
+<span class="hljs-comment">// Export an object — { key: value } syntax</span>
+<span class="hljs-built_in">module</span>.exports = {
+  <span class="hljs-attr">add</span>: add,
+  <span class="hljs-attr">subtract</span>: subtract,
+  <span class="hljs-attr">multiply</span>: multiply,
+};
+</div></code></pre>
+<p><strong>File:</strong> <code>06-require-multi.js</code></p>
+<p><strong>Run:</strong> <code>node 06-require-multi.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> math = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./05-multi-export"</span>);
+
+<span class="hljs-built_in">console</span>.log(math.add(<span class="hljs-number">10</span>, <span class="hljs-number">4</span>));      <span class="hljs-comment">// → 14</span>
+<span class="hljs-built_in">console</span>.log(math.subtract(<span class="hljs-number">10</span>, <span class="hljs-number">4</span>)); <span class="hljs-comment">// → 6</span>
+<span class="hljs-built_in">console</span>.log(math.multiply(<span class="hljs-number">10</span>, <span class="hljs-number">4</span>)); <span class="hljs-comment">// → 40</span>
+
+<span class="hljs-comment">// Destructuring — pull out only what you need</span>
+<span class="hljs-keyword">const</span> { add, subtract } = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./05-multi-export"</span>);
+<span class="hljs-built_in">console</span>.log(add(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>));      <span class="hljs-comment">// → 3</span>
+<span class="hljs-built_in">console</span>.log(subtract(<span class="hljs-number">9</span>, <span class="hljs-number">3</span>)); <span class="hljs-comment">// → 6</span>
+</div></code></pre>
+<p><strong>Syntax note:</strong> <code>const { add, subtract } = someObject</code> is <strong>destructuring</strong>. It's shorthand for:</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> add = someObject.add;
+<span class="hljs-keyword">const</span> subtract = someObject.subtract;
+</div></code></pre>
+<p>Python equivalent: <code>add, subtract = math[&quot;add&quot;], math[&quot;subtract&quot;]</code></p>
+<hr>
+<h2 id="5-python-comparison">5. Python Comparison</h2>
+<p><strong>Run:</strong> <code>python compare-import.py</code></p>
+<table>
+<thead>
+<tr>
+<th>Python</th>
+<th>Node.js</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import math</code></td>
+<td><code>const math = require('./math')</code></td>
+</tr>
+<tr>
+<td><code>from math import sqrt</code></td>
+<td><code>const { sqrt } = require('./math')</code></td>
+</tr>
+<tr>
+<td>Any <code>.py</code> file is importable</td>
+<td>Must set <code>module.exports</code> to share</td>
+</tr>
+<tr>
+<td>No explicit export needed</td>
+<td><code>module.exports</code> required</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="6-brief-es-modules-importexport">6. Brief: ES Modules (<code>import</code>/<code>export</code>)</h2>
+<p>You may see this syntax online — it's the modern alternative to <code>require</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// ES Module syntax (NOT what we use today — covered on Day 11)</span>
+<span class="hljs-keyword">import</span> { add } <span class="hljs-keyword">from</span> <span class="hljs-string">'./mymath.js'</span>;
+<span class="hljs-keyword">export</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a + b; }
+</div></code></pre>
+<p>For now: <strong>use <code>require</code> / <code>module.exports</code></strong>. It's the default in Node.js and what most tutorials use. We'll cover the difference on Day 11.</p>
+<hr>
+<h2 id="7-exercises">7. Exercises</h2>
+<p>Try these yourself before looking at the solutions.</p>
+<p><strong>Exercise 1</strong><br>
+Create a file <code>greet.js</code> that exports a single function <code>greet(name)</code> which returns the string <code>&quot;Hello, &lt;name&gt;!&quot;</code>. Create <code>run-greet.js</code> that requires it and logs <code>greet(&quot;Alice&quot;)</code>.</p>
+<p><strong>Exercise 2</strong><br>
+Create a file <code>converter.js</code> that exports two functions: <code>kmToMiles(km)</code> and <code>milesToKm(miles)</code>. Use the conversion rate <code>1 km = 0.621371 miles</code>. Create <code>run-converter.js</code> that requires both and logs a few conversions.</p>
+<p><strong>Exercise 3</strong><br>
+In any <code>.js</code> file, use <code>process.argv</code> to read a name from the command line and log <code>&quot;Hello, &lt;name&gt;!&quot;</code>. Run it with <code>node yourfile.js Alice</code>.</p>
+<p><strong>Exercise 4</strong><br>
+Create a file that logs <code>__dirname</code> and <code>__filename</code>, then uses <code>process.platform</code> to print a different message depending on the OS:</p>
+<ul>
+<li>Windows (<code>win32</code>): <code>&quot;Running on Windows&quot;</code></li>
+<li>Other: <code>&quot;Running on Unix-like OS&quot;</code></li>
+</ul>
+<hr>
+<h2 id="8-solutions">8. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// greet.js</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(<span class="hljs-params">name</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-string">"Hello, "</span> + name + <span class="hljs-string">"!"</span>;
+}
+<span class="hljs-built_in">module</span>.exports = greet;
+</div></code></pre>
+<pre class="hljs"><code><div><span class="hljs-comment">// run-greet.js</span>
+<span class="hljs-keyword">const</span> greet = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./greet"</span>);
+<span class="hljs-built_in">console</span>.log(greet(<span class="hljs-string">"Alice"</span>)); <span class="hljs-comment">// → Hello, Alice!</span>
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// converter.js</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">kmToMiles</span>(<span class="hljs-params">km</span>) </span>{
+  <span class="hljs-keyword">return</span> km * <span class="hljs-number">0.621371</span>;
+}
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">milesToKm</span>(<span class="hljs-params">miles</span>) </span>{
+  <span class="hljs-keyword">return</span> miles / <span class="hljs-number">0.621371</span>;
+}
+<span class="hljs-built_in">module</span>.exports = { kmToMiles, milesToKm };
+</div></code></pre>
+<pre class="hljs"><code><div><span class="hljs-comment">// run-converter.js</span>
+<span class="hljs-keyword">const</span> { kmToMiles, milesToKm } = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./converter"</span>);
+<span class="hljs-built_in">console</span>.log(kmToMiles(<span class="hljs-number">10</span>));  <span class="hljs-comment">// → 6.21371</span>
+<span class="hljs-built_in">console</span>.log(milesToKm(<span class="hljs-number">6</span>));   <span class="hljs-comment">// → 9.656...</span>
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// hello-arg.js — run with: node hello-arg.js Alice</span>
+<span class="hljs-keyword">const</span> name = process.argv[<span class="hljs-number">2</span>]; <span class="hljs-comment">// argv[2] is the first custom argument</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Hello, "</span> + name + <span class="hljs-string">"!"</span>);
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// platform-check.js</span>
+<span class="hljs-built_in">console</span>.log(__dirname);
+<span class="hljs-built_in">console</span>.log(__filename);
+
+<span class="hljs-keyword">if</span> (process.platform === <span class="hljs-string">"win32"</span>) {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Running on Windows"</span>);
+} <span class="hljs-keyword">else</span> {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Running on Unix-like OS"</span>);
+}
+</div></code></pre>
+<hr>
+<h2 id="9-recap">9. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Node.js</td>
+<td>JavaScript runtime outside the browser</td>
+</tr>
+<tr>
+<td><code>__filename</code> / <code>__dirname</code></td>
+<td>Auto-available globals for file/folder path</td>
+</tr>
+<tr>
+<td><code>process</code></td>
+<td>Global object: OS info, CLI args, exit control</td>
+</tr>
+<tr>
+<td><code>process.argv</code></td>
+<td>Array of command-line arguments</td>
+</tr>
+<tr>
+<td><code>module.exports</code></td>
+<td>What a file shares with the outside world</td>
+</tr>
+<tr>
+<td><code>require()</code></td>
+<td>Load another file's exports</td>
+</tr>
+<tr>
+<td>Destructuring</td>
+<td><code>const { a, b } = obj</code> — pull out specific keys</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 3:</strong> Working with files and paths using Node's built-in <code>fs</code> and <code>path</code> modules. You'll use <code>require()</code> to load them.</p>
+<hr>
+<h2 id="10-qa">10. Q&amp;A</h2>
+<p><em>(Questions from the lesson will be added here.)</em></p>
+
+</body>
+</html>

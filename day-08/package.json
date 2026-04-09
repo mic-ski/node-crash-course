@@ -1,0 +1,9 @@
+{
+  "name": "day-08",
+  "version": "1.0.0",
+  "description": "Day 8 — POST requests and request bodies",
+  "main": "01-post-basics.js",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day08-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-8--post-requests-and-request-bodies">Day 8 — POST Requests and Request Bodies</h1>
+<p><strong>Day goal:</strong> Send data <em>to</em> the server using POST requests, read it from <code>req.body</code> using <code>express.json()</code>, validate it, and combine GET + POST into a working in-memory API.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Days 6 and 7 handled GET requests — reading data. Today you handle POST requests — creating data. Together, GET and POST cover the two most common operations in any API. Day 12's mini project will use everything from Days 6–8.</p>
+<hr>
+<h2 id="1-get-vs-post">1. GET vs POST</h2>
+<p>Both are HTTP methods, but they have different jobs.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>GET</th>
+<th>POST</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Purpose</td>
+<td>Read / retrieve data</td>
+<td>Send / create data</td>
+</tr>
+<tr>
+<td>Data location</td>
+<td>URL (params or query string)</td>
+<td>Request <strong>body</strong></td>
+</tr>
+<tr>
+<td>Can have a body?</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Visible in URL?</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Example</td>
+<td><code>GET /users/1</code></td>
+<td><code>POST /users</code> with <code>{ name: &quot;Alice&quot; }</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Analogy:</strong> GET is like asking a librarian for a book. POST is like handing the librarian a new book to add to the collection.</p>
+</blockquote>
+<hr>
+<h2 id="2-testing-post-requests">2. Testing POST Requests</h2>
+<p>You cannot test POST requests in a browser's URL bar — browsers only send GET when you type a URL.</p>
+<p><strong>Options (pick one):</strong></p>
+<p><strong>Option A — curl</strong> (already on your machine):</p>
+<pre class="hljs"><code><div>curl -X POST http://localhost:3000/<span class="hljs-built_in">echo</span> \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"message\":\"hello\"}"</span>
+</div></code></pre>
+<p><strong>Option B — VS Code extension:</strong><br>
+Install <strong>Thunder Client</strong> (or REST Client) from the VS Code extensions panel. Both give you a simple UI to send any HTTP request.</p>
+<p><strong>Option C — Postman:</strong><br>
+Free desktop app at postman.com — good GUI for testing APIs.</p>
+<p>For the examples below, <code>curl</code> commands are shown. You can use whichever tool you prefer.</p>
+<hr>
+<h2 id="3-expressjson-and-reqbody">3. <code>express.json()</code> and <code>req.body</code></h2>
+<p>When a client sends a POST request with a JSON body, the data arrives as raw text. Express does not parse it automatically — you must tell it to.</p>
+<p><code>express.json()</code> is <strong>middleware</strong> — a function that runs on every request before your route handlers. It reads the raw body, parses it as JSON, and puts the result in <code>req.body</code>.</p>
+<pre class="hljs"><code><div>Client sends:    POST /echo   body: '{&quot;message&quot;:&quot;hello&quot;}'
+                                          ↓
+                          express.json() parses it
+                                          ↓
+req.body ===  { message: &quot;hello&quot; }   ← plain JS object
+</div></code></pre>
+<p><strong>Run:</strong> <code>node day-08/01-post-basics.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-post-basics.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+<span class="hljs-comment">// This one line enables req.body for ALL routes below it</span>
+app.use(express.json());
+
+app.get(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">message</span>: <span class="hljs-string">"Send a POST to /echo"</span> });
+});
+
+app.post(<span class="hljs-string">"/echo"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Body received:"</span>, req.body); <span class="hljs-comment">// the parsed object</span>
+
+  res.json({
+    <span class="hljs-attr">received</span>: req.body,
+    <span class="hljs-attr">typeOf</span>: <span class="hljs-keyword">typeof</span> req.body, <span class="hljs-comment">// "object"</span>
+  });
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Test it:</strong></p>
+<pre class="hljs"><code><div>curl -X POST http://localhost:3000/<span class="hljs-built_in">echo</span> \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"name\":\"Alice\",\"age\":30}"</span>
+</div></code></pre>
+<p><strong>What you get back:</strong></p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"received"</span>: { <span class="hljs-attr">"name"</span>: <span class="hljs-string">"Alice"</span>, <span class="hljs-attr">"age"</span>: <span class="hljs-number">30</span> },
+  <span class="hljs-attr">"typeOf"</span>: <span class="hljs-string">"object"</span>
+}
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>app.use(express.json())</code> — must come <strong>before</strong> your routes, or <code>req.body</code> will be <code>undefined</code></li>
+<li><code>app.post(path, fn)</code> — like <code>app.get()</code> but for POST requests</li>
+<li><code>req.body</code> — the parsed JSON object sent by the client</li>
+</ul>
+<hr>
+<h2 id="4-validating-the-body">4. Validating the Body</h2>
+<p>You should always check that the body contains what you expect before using it.</p>
+<p><strong>Run:</strong> <code>node day-08/02-validation.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-validation.js (partial)</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+app.use(express.json());
+
+app.post(<span class="hljs-string">"/users"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { name, age } = req.body;
+  <span class="hljs-comment">// Destructuring — pulls values out of an object:</span>
+  <span class="hljs-comment">// const name = req.body.name;</span>
+  <span class="hljs-comment">// const age  = req.body.age;</span>
+
+  <span class="hljs-comment">// Check required fields are present</span>
+  <span class="hljs-keyword">if</span> (!name || !age) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Both name and age are required"</span> });
+  }
+
+  <span class="hljs-comment">// Check types</span>
+  <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> age !== <span class="hljs-string">"number"</span>) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"age must be a number"</span> });
+  }
+
+  <span class="hljs-comment">// All good — respond 201 Created</span>
+  res.status(<span class="hljs-number">201</span>).json({
+    <span class="hljs-attr">message</span>: <span class="hljs-string">"User created"</span>,
+    <span class="hljs-attr">user</span>: { name, age },
+  });
+});
+</div></code></pre>
+<p><strong>Test — valid:</strong></p>
+<pre class="hljs"><code><div>curl -X POST http://localhost:3000/users \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"name\":\"Alice\",\"age\":30}"</span>
+</div></code></pre>
+<p><strong>Test — missing field:</strong></p>
+<pre class="hljs"><code><div>curl -X POST http://localhost:3000/users \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"name\":\"Alice\"}"</span>
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>const { name, age } = req.body</code> — destructuring an object</li>
+<li><code>!name</code> — <code>true</code> if <code>name</code> is <code>undefined</code>, <code>null</code>, <code>&quot;&quot;</code>, <code>0</code>, or <code>false</code></li>
+<li><code>return res.status(400).json(...)</code> — the <code>return</code> is important: it stops the function so the success response below doesn't also run</li>
+</ul>
+<hr>
+<h2 id="5-get--post-together">5. GET + POST Together</h2>
+<p>A typical API has GET (read) and POST (create) on the same resource path.</p>
+<p><strong>Run:</strong> <code>node day-08/03-get-and-post.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-get-and-post.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+app.use(express.json());
+
+<span class="hljs-comment">// In-memory store — resets every time the server restarts</span>
+<span class="hljs-keyword">let</span> notes = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Learn Node.js"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Build an API"</span>  },
+];
+<span class="hljs-keyword">let</span> nextId = <span class="hljs-number">3</span>; <span class="hljs-comment">// counter for unique IDs</span>
+
+<span class="hljs-comment">// GET /notes — return all</span>
+app.get(<span class="hljs-string">"/notes"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json(notes);
+});
+
+<span class="hljs-comment">// POST /notes — add one</span>
+app.post(<span class="hljs-string">"/notes"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { title } = req.body;
+
+  <span class="hljs-keyword">if</span> (!title) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"title is required"</span> });
+  }
+
+  <span class="hljs-keyword">const</span> newNote = { <span class="hljs-attr">id</span>: nextId, <span class="hljs-attr">title</span>: title };
+  nextId++;          <span class="hljs-comment">// increment for next time</span>
+  notes.push(newNote);
+
+  res.status(<span class="hljs-number">201</span>).json(newNote); <span class="hljs-comment">// send back the created note</span>
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Try this sequence:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-comment"># 1. See the starting data</span>
+curl http://localhost:3000/notes
+
+<span class="hljs-comment"># 2. Add a note</span>
+curl -X POST http://localhost:3000/notes \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"title\":\"Buy milk\"}"</span>
+
+<span class="hljs-comment"># 3. See the updated list</span>
+curl http://localhost:3000/notes
+</div></code></pre>
+<p>The new note appears in step 3. This is how APIs work — POST adds to the server's state, GET reads it.</p>
+<hr>
+<h2 id="6-a-complete-api--get--post--params">6. A Complete API — GET + POST + params</h2>
+<p><strong>Run:</strong> <code>node day-08/04-full-api.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-full-api.js (partial)</span>
+<span class="hljs-keyword">let</span> books = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"The Hobbit"</span>, <span class="hljs-attr">author</span>: <span class="hljs-string">"Tolkien"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"1984"</span>,       <span class="hljs-attr">author</span>: <span class="hljs-string">"Orwell"</span>  },
+];
+<span class="hljs-keyword">let</span> nextId = <span class="hljs-number">3</span>;
+
+<span class="hljs-comment">// GET /books</span>
+app.get(<span class="hljs-string">"/books"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json(books);
+});
+
+<span class="hljs-comment">// GET /books/:id</span>
+app.get(<span class="hljs-string">"/books/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> book = books.find(<span class="hljs-function"><span class="hljs-params">b</span> =&gt;</span> b.id === <span class="hljs-built_in">Number</span>(req.params.id));
+  <span class="hljs-keyword">if</span> (!book) <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Not found"</span> });
+  res.json(book);
+});
+
+<span class="hljs-comment">// POST /books</span>
+app.post(<span class="hljs-string">"/books"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { title, author } = req.body;
+
+  <span class="hljs-keyword">if</span> (!title || !author) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"title and author are required"</span> });
+  }
+
+  <span class="hljs-keyword">const</span> newBook = { <span class="hljs-attr">id</span>: nextId++, title, author };
+  <span class="hljs-comment">// nextId++  means: use the current value, THEN add 1</span>
+  books.push(newBook);
+  res.status(<span class="hljs-number">201</span>).json(newBook);
+});
+</div></code></pre>
+<p><strong>Test:</strong></p>
+<pre class="hljs"><code><div>curl http://localhost:3000/books
+curl http://localhost:3000/books/1
+curl -X POST http://localhost:3000/books \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"title\":\"Dune\",\"author\":\"Herbert\"}"</span>
+curl http://localhost:3000/books
+</div></code></pre>
+<hr>
+<h2 id="7-syntax-notes">7. Syntax Notes</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.use(express.json())</code></td>
+<td>Middleware — parses JSON body into <code>req.body</code> for all routes</td>
+</tr>
+<tr>
+<td><code>app.post(path, fn)</code></td>
+<td>Handle POST requests at <code>path</code></td>
+</tr>
+<tr>
+<td><code>req.body</code></td>
+<td>The parsed JSON object sent in the request body</td>
+</tr>
+<tr>
+<td><code>const { a, b } = obj</code></td>
+<td>Destructuring — shorthand for <code>const a = obj.a; const b = obj.b</code></td>
+</tr>
+<tr>
+<td><code>{ name, age }</code></td>
+<td>Shorthand object literal — same as <code>{ name: name, age: age }</code></td>
+</tr>
+<tr>
+<td><code>nextId++</code></td>
+<td>Use current value, then add 1</td>
+</tr>
+<tr>
+<td><code>!value</code></td>
+<td><code>true</code> if value is <code>undefined</code>, <code>null</code>, <code>&quot;&quot;</code>, <code>0</code>, or <code>false</code></td>
+</tr>
+<tr>
+<td><code>return res.json(...)</code></td>
+<td>Send response and stop the handler</td>
+</tr>
+<tr>
+<td><code>201</code> status</td>
+<td>Standard code for &quot;resource was created&quot;</td>
+</tr>
+<tr>
+<td><code>400</code> status</td>
+<td>Standard code for &quot;bad request / invalid input&quot;</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="8-exercises">8. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+Create <code>ex1.js</code>. Build an Express server with:</p>
+<ul>
+<li><code>GET /messages</code> → returns an array of message objects (start with 2 hardcoded ones, each with <code>id</code> and <code>text</code>)</li>
+<li><code>POST /messages</code> → creates a new message from <code>req.body.text</code>, returns it with <code>201</code></li>
+<li>Return <code>400</code> if <code>text</code> is missing</li>
+</ul>
+<p><strong>Exercise 2</strong><br>
+Add input validation to your POST handler from Exercise 1:</p>
+<ul>
+<li><code>text</code> must be a string</li>
+<li><code>text</code> must not be empty (after trimming whitespace: <code>text.trim() === &quot;&quot;</code>)</li>
+</ul>
+<p>Return a specific error message for each case.</p>
+<p><strong>Exercise 3</strong><br>
+Create <code>ex3.js</code> with a <code>POST /calc</code> route. The body should contain <code>{ &quot;a&quot;: 10, &quot;b&quot;: 3, &quot;op&quot;: &quot;add&quot; }</code>. Return the result based on <code>op</code>:</p>
+<ul>
+<li><code>&quot;add&quot;</code> → <code>a + b</code></li>
+<li><code>&quot;subtract&quot;</code> → <code>a - b</code></li>
+<li><code>&quot;multiply&quot;</code> → <code>a * b</code></li>
+<li>Anything else → <code>400</code> with <code>{ &quot;error&quot;: &quot;Unknown op&quot; }</code></li>
+</ul>
+<p><strong>Exercise 4</strong><br>
+Add a <code>GET /messages/:id</code> route to your server from Exercise 1 that returns a single message by ID, or <code>404</code> if not found. Then POST a new message and immediately GET it by its ID.</p>
+<hr>
+<h2 id="9-solutions">9. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex1.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+app.use(express.json());
+
+<span class="hljs-keyword">let</span> messages = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">"Hello!"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">"How are you?"</span> },
+];
+<span class="hljs-keyword">let</span> nextId = <span class="hljs-number">3</span>;
+
+app.get(<span class="hljs-string">"/messages"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json(messages);
+});
+
+app.post(<span class="hljs-string">"/messages"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { text } = req.body;
+
+  <span class="hljs-keyword">if</span> (!text) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"text is required"</span> });
+  }
+
+  <span class="hljs-keyword">const</span> newMessage = { <span class="hljs-attr">id</span>: nextId++, text };
+  messages.push(newMessage);
+  res.status(<span class="hljs-number">201</span>).json(newMessage);
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Replace the POST /messages handler:</span>
+app.post(<span class="hljs-string">"/messages"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { text } = req.body;
+
+  <span class="hljs-keyword">if</span> (text === <span class="hljs-literal">undefined</span> || text === <span class="hljs-literal">null</span>) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"text is required"</span> });
+  }
+
+  <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> text !== <span class="hljs-string">"string"</span>) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"text must be a string"</span> });
+  }
+
+  <span class="hljs-keyword">if</span> (text.trim() === <span class="hljs-string">""</span>) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"text must not be empty"</span> });
+  }
+
+  <span class="hljs-keyword">const</span> newMessage = { <span class="hljs-attr">id</span>: nextId++, <span class="hljs-attr">text</span>: text.trim() };
+  messages.push(newMessage);
+  res.status(<span class="hljs-number">201</span>).json(newMessage);
+});
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex3.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+app.use(express.json());
+
+app.post(<span class="hljs-string">"/calc"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { a, b, op } = req.body;
+
+  <span class="hljs-keyword">if</span> (a === <span class="hljs-literal">undefined</span> || b === <span class="hljs-literal">undefined</span> || !op) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"a, b, and op are required"</span> });
+  }
+
+  <span class="hljs-keyword">let</span> result;
+
+  <span class="hljs-keyword">if</span> (op === <span class="hljs-string">"add"</span>)           result = a + b;
+  <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (op === <span class="hljs-string">"subtract"</span>) result = a - b;
+  <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (op === <span class="hljs-string">"multiply"</span>) result = a * b;
+  <span class="hljs-keyword">else</span> <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Unknown op"</span> });
+
+  res.json({ a, b, op, result });
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">'Try: POST /calc with { "a": 10, "b": 3, "op": "add" }'</span>);
+});
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Add to ex1.js, before app.listen:</span>
+app.get(<span class="hljs-string">"/messages/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">Number</span>(req.params.id);
+  <span class="hljs-keyword">const</span> message = messages.find(<span class="hljs-function"><span class="hljs-params">m</span> =&gt;</span> m.id === id);
+
+  <span class="hljs-keyword">if</span> (!message) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">`No message with id <span class="hljs-subst">${id}</span>`</span> });
+  }
+
+  res.json(message);
+});
+</div></code></pre>
+<hr>
+<h2 id="10-recap">10. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td>HTTP method for sending data to the server</td>
+</tr>
+<tr>
+<td>Request body</td>
+<td>Where POST data lives — not in the URL</td>
+</tr>
+<tr>
+<td><code>express.json()</code></td>
+<td>Middleware that parses the JSON body into <code>req.body</code></td>
+</tr>
+<tr>
+<td><code>req.body</code></td>
+<td>The parsed object from the request body</td>
+</tr>
+<tr>
+<td><code>app.post(path, fn)</code></td>
+<td>Register a handler for POST requests</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>Always check <code>req.body</code> fields before using them</td>
+</tr>
+<tr>
+<td><code>201 Created</code></td>
+<td>Correct status code when a resource is successfully created</td>
+</tr>
+<tr>
+<td><code>400 Bad Request</code></td>
+<td>Correct status code when the client sent invalid data</td>
+</tr>
+<tr>
+<td><code>nextId++</code></td>
+<td>Simple counter for assigning unique IDs</td>
+</tr>
+<tr>
+<td>In-memory store</td>
+<td>Data in a <code>let</code> array — works but resets on server restart</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 9:</strong> npm and <code>package.json</code> in depth — dependencies, scripts, <code>node_modules</code>, and how the package ecosystem works.</p>
+<hr>
+<h2 id="11-qa">11. Q&amp;A</h2>
+<p><em>(Questions from the lesson will be added here.)</em></p>
+
+</body>
+</html>

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day07-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-7--params-query-strings-and-json-apis">Day 7 — Params, Query Strings, and JSON APIs</h1>
+<p><strong>Day goal:</strong> Use <code>req.params</code> to capture values from the URL path, <code>req.query</code> to read query string options, and combine both into a well-designed JSON API.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Day 6 built routes with fixed paths like <code>/books</code>. Real APIs need dynamic routes — <code>/books/42</code> to get one book, <code>/books?genre=sci-fi</code> to filter. Today you learn both tools for that. Day 8 adds POST requests and request bodies to complete the picture.</p>
+<hr>
+<h2 id="1-url-parameters--reqparams">1. URL Parameters — <code>req.params</code></h2>
+<p>A <strong>URL parameter</strong> is a named placeholder in your route path. It captures whatever the user puts in that part of the URL.</p>
+<pre class="hljs"><code><div>Route:   /users/:id
+URL:     /users/42
+                ↑
+         req.params.id === &quot;42&quot;
+</div></code></pre>
+<p><strong>Run:</strong> <code>node day-07/01-params.js</code><br>
+Then visit <code>http://localhost:3000/users/1</code>, <code>http://localhost:3000/users/42</code>, etc.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-params.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+<span class="hljs-comment">// :id is the placeholder — the colon marks it as a param</span>
+app.get(<span class="hljs-string">"/users/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = req.params.id; <span class="hljs-comment">// always a STRING — "42", not 42</span>
+
+  res.json({
+    <span class="hljs-attr">message</span>: <span class="hljs-string">"You asked for user "</span> + id,
+    <span class="hljs-attr">id</span>: id,
+    <span class="hljs-attr">typeOf</span>: <span class="hljs-keyword">typeof</span> id, <span class="hljs-comment">// → "string"</span>
+  });
+});
+
+<span class="hljs-comment">// You can have multiple params in one route</span>
+app.get(<span class="hljs-string">"/teams/:team/players/:number"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-comment">// req.params = { team: "lakers", number: "23" }</span>
+  res.json(req.params);
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>:name</code> in a route path defines a param — the name after <code>:</code> becomes the key in <code>req.params</code></li>
+<li><code>req.params</code> is an object: <code>{ id: &quot;42&quot; }</code></li>
+<li>The captured value is <strong>always a string</strong> — if you need a number, convert it: <code>Number(req.params.id)</code></li>
+</ul>
+<hr>
+<h2 id="2-query-strings--reqquery">2. Query Strings — <code>req.query</code></h2>
+<p>A <strong>query string</strong> is the part of the URL after <code>?</code>. It contains key=value pairs separated by <code>&amp;</code>.</p>
+<pre class="hljs"><code><div>URL: /search?q=node&amp;limit=5
+              ↑          ↑
+         req.query.q   req.query.limit
+         === &quot;node&quot;    === &quot;5&quot;
+</div></code></pre>
+<p>Express parses query strings automatically — no extra code needed.</p>
+<p><strong>Run:</strong> <code>node day-07/02-query-strings.js</code><br>
+Try: <code>http://localhost:3000/search?q=node</code> and <code>http://localhost:3000/search?q=express&amp;limit=5</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-query-strings.js (partial)</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+app.get(<span class="hljs-string">"/search"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> q     = req.query.q;     <span class="hljs-comment">// "node" or undefined if not given</span>
+  <span class="hljs-keyword">const</span> limit = req.query.limit; <span class="hljs-comment">// "5" (string) or undefined</span>
+
+  <span class="hljs-keyword">if</span> (!q) {
+    <span class="hljs-comment">// Return early if required param is missing</span>
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Missing required query param: q"</span> });
+  }
+
+  res.json({
+    <span class="hljs-attr">searchTerm</span>: q,
+    <span class="hljs-attr">limit</span>: limit || <span class="hljs-string">"no limit set"</span>, <span class="hljs-comment">// || provides a default when value is undefined</span>
+  });
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<p><strong>Syntax notes:</strong></p>
+<ul>
+<li><code>req.query</code> is an object: <code>{ q: &quot;node&quot;, limit: &quot;5&quot; }</code></li>
+<li>All values are <strong>strings</strong> — convert when needed: <code>Number(req.query.limit)</code></li>
+<li>If a key isn't in the URL, <code>req.query.key</code> is <code>undefined</code></li>
+<li><code>return res.json(...)</code> — the <code>return</code> stops the function so nothing runs after it</li>
+</ul>
+<hr>
+<h2 id="3-reqparams-vs-reqquery--when-to-use-which">3. <code>req.params</code> vs <code>req.query</code> — When to Use Which</h2>
+<p>This is one of the most common beginner questions.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>req.params</code></th>
+<th><code>req.query</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where in URL</td>
+<td>Part of the path: <code>/users/42</code></td>
+<td>After <code>?</code>: <code>/users?role=admin</code></td>
+</tr>
+<tr>
+<td>Purpose</td>
+<td>Identify <strong>which</strong> resource</td>
+<td>Filter, sort, or configure <strong>how</strong></td>
+</tr>
+<tr>
+<td>Required?</td>
+<td>Yes — the URL won't match without it</td>
+<td>No — optional by nature</td>
+</tr>
+<tr>
+<td>Example</td>
+<td><code>/books/3</code> (get book 3)</td>
+<td><code>/books?genre=sci-fi</code> (filter books)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Mental model:</strong></p>
+<ul>
+<li>Use <strong>params</strong> for identity: &quot;give me <em>this specific</em> thing&quot;</li>
+<li>Use <strong>query</strong> for options: &quot;give me things <em>with these filters</em>&quot;</li>
+</ul>
+<p><strong>Run:</strong> <code>node day-07/03-params-vs-query.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-params-vs-query.js (partial)</span>
+<span class="hljs-keyword">const</span> books = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"The Hobbit"</span>,  <span class="hljs-attr">genre</span>: <span class="hljs-string">"fantasy"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"1984"</span>,        <span class="hljs-attr">genre</span>: <span class="hljs-string">"dystopia"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Dune"</span>,        <span class="hljs-attr">genre</span>: <span class="hljs-string">"sci-fi"</span>   },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">4</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Neuromancer"</span>, <span class="hljs-attr">genre</span>: <span class="hljs-string">"sci-fi"</span>   },
+];
+
+<span class="hljs-comment">// Query string — optional filter</span>
+app.get(<span class="hljs-string">"/books"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> genre = req.query.genre; <span class="hljs-comment">// may be undefined</span>
+
+  <span class="hljs-keyword">if</span> (genre) {
+    <span class="hljs-keyword">const</span> filtered = books.filter(<span class="hljs-function"><span class="hljs-params">b</span> =&gt;</span> b.genre === genre);
+    <span class="hljs-keyword">return</span> res.json(filtered);
+  }
+
+  res.json(books); <span class="hljs-comment">// no filter — return all</span>
+});
+
+<span class="hljs-comment">// URL param — required, identifies one specific book</span>
+app.get(<span class="hljs-string">"/books/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">Number</span>(req.params.id); <span class="hljs-comment">// convert string → number for comparison</span>
+
+  <span class="hljs-keyword">const</span> book = books.find(<span class="hljs-function"><span class="hljs-params">b</span> =&gt;</span> b.id === id);
+  <span class="hljs-comment">// find() returns the first match, or undefined if nothing matched</span>
+
+  <span class="hljs-keyword">if</span> (!book) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">`Book with id <span class="hljs-subst">${id}</span> not found`</span> });
+  }
+
+  res.json(book);
+});
+</div></code></pre>
+<p><strong>New methods:</strong></p>
+<ul>
+<li><code>arr.filter(fn)</code> — returns a <strong>new array</strong> of items where <code>fn</code> returns <code>true</code></li>
+<li><code>arr.find(fn)</code> — returns the <strong>first item</strong> where <code>fn</code> returns <code>true</code>, or <code>undefined</code></li>
+</ul>
+<blockquote>
+<p><strong>Python analogy:</strong><br>
+<code>arr.filter(fn)</code> ≈ <code>[x for x in arr if fn(x)]</code><br>
+<code>arr.find(fn)</code> ≈ <code>next((x for x in arr if fn(x)), None)</code></p>
+</blockquote>
+<hr>
+<h2 id="4-a-complete-json-api">4. A Complete JSON API</h2>
+<p>Combining params, query strings, filtering, and good 404 handling.</p>
+<p><strong>Run:</strong> <code>node day-07/04-json-api.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-json-api.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+<span class="hljs-keyword">const</span> users = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span>, <span class="hljs-attr">role</span>: <span class="hljs-string">"admin"</span>, <span class="hljs-attr">active</span>: <span class="hljs-literal">true</span>  },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Bob"</span>,   <span class="hljs-attr">role</span>: <span class="hljs-string">"user"</span>,  <span class="hljs-attr">active</span>: <span class="hljs-literal">true</span>  },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Carol"</span>, <span class="hljs-attr">role</span>: <span class="hljs-string">"user"</span>,  <span class="hljs-attr">active</span>: <span class="hljs-literal">false</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">4</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Dave"</span>,  <span class="hljs-attr">role</span>: <span class="hljs-string">"admin"</span>, <span class="hljs-attr">active</span>: <span class="hljs-literal">true</span>  },
+];
+
+<span class="hljs-comment">// GET /users  — with optional ?role= and ?active= filters</span>
+app.get(<span class="hljs-string">"/users"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">let</span> result = users;
+
+  <span class="hljs-keyword">if</span> (req.query.role) {
+    result = result.filter(<span class="hljs-function"><span class="hljs-params">u</span> =&gt;</span> u.role === req.query.role);
+  }
+
+  <span class="hljs-keyword">if</span> (req.query.active !== <span class="hljs-literal">undefined</span>) {
+    <span class="hljs-keyword">const</span> wantActive = req.query.active === <span class="hljs-string">"true"</span>; <span class="hljs-comment">// string → boolean</span>
+    result = result.filter(<span class="hljs-function"><span class="hljs-params">u</span> =&gt;</span> u.active === wantActive);
+  }
+
+  res.json(result);
+});
+
+<span class="hljs-comment">// GET /users/:id  — one user</span>
+app.get(<span class="hljs-string">"/users/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">Number</span>(req.params.id);
+  <span class="hljs-keyword">const</span> user = users.find(<span class="hljs-function"><span class="hljs-params">u</span> =&gt;</span> u.id === id);
+
+  <span class="hljs-keyword">if</span> (!user) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">`No user with id <span class="hljs-subst">${id}</span>`</span> });
+  }
+
+  res.json(user);
+});
+
+app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Route not found"</span> });
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{ <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>); });
+</div></code></pre>
+<p><strong>Try these URLs:</strong></p>
+<pre class="hljs"><code><div>GET /users
+GET /users?role=admin
+GET /users?active=false
+GET /users/1
+GET /users/99        ← 404
+</div></code></pre>
+<hr>
+<h2 id="5-simple-api-design-rules">5. Simple API Design Rules</h2>
+<p>When you design a JSON API, follow these conventions — they are what every developer expects.</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Use nouns for resources, not verbs</td>
+<td><code>/users</code> not <code>/getUsers</code></td>
+</tr>
+<tr>
+<td>Use URL params for identity</td>
+<td><code>/users/42</code></td>
+</tr>
+<tr>
+<td>Use query strings for filters</td>
+<td><code>/users?role=admin</code></td>
+</tr>
+<tr>
+<td>Return <code>404</code> when something isn't found</td>
+<td><code>{ error: &quot;Not found&quot; }</code></td>
+</tr>
+<tr>
+<td>Return <code>400</code> when the request is invalid</td>
+<td><code>{ error: &quot;Missing param: q&quot; }</code></td>
+</tr>
+<tr>
+<td>Always respond with JSON from a JSON API</td>
+<td>Don't mix <code>res.send(&quot;text&quot;)</code> and <code>res.json()</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="6-syntax-notes">6. Syntax Notes</h2>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/users/:id</code></td>
+<td>Route with a URL param named <code>id</code></td>
+</tr>
+<tr>
+<td><code>req.params.id</code></td>
+<td>The captured value — always a string</td>
+</tr>
+<tr>
+<td><code>req.query.name</code></td>
+<td>A query string value — always a string, or <code>undefined</code></td>
+</tr>
+<tr>
+<td><code>Number(str)</code></td>
+<td>Convert a string to a number: <code>Number(&quot;42&quot;)</code> → <code>42</code></td>
+</tr>
+<tr>
+<td><code>arr.filter(fn)</code></td>
+<td>New array of items where <code>fn(item)</code> is <code>true</code></td>
+</tr>
+<tr>
+<td><code>arr.find(fn)</code></td>
+<td>First item where <code>fn(item)</code> is <code>true</code>, or <code>undefined</code></td>
+</tr>
+<tr>
+<td><code>value \|\| default</code></td>
+<td>Use <code>default</code> if <code>value</code> is <code>undefined</code>, <code>null</code>, <code>0</code>, or <code>&quot;&quot;</code></td>
+</tr>
+<tr>
+<td><code>return res.json(...)</code></td>
+<td>Send response AND stop the function — nothing runs after</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="7-exercises">7. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+Create <code>ex1.js</code> with an array of at least 4 countries (each with <code>id</code>, <code>name</code>, <code>continent</code>). Add these routes:</p>
+<ul>
+<li><code>GET /countries</code> → return all countries</li>
+<li><code>GET /countries/:id</code> → return one country, or <code>404</code> if not found</li>
+</ul>
+<p><strong>Exercise 2</strong><br>
+Add an optional <code>?continent=</code> query string to <code>GET /countries</code> so that:</p>
+<ul>
+<li><code>GET /countries?continent=Europe</code> returns only European countries</li>
+<li><code>GET /countries</code> (no query) returns all of them</li>
+</ul>
+<p><strong>Exercise 3</strong><br>
+Create <code>ex3.js</code> with a <code>GET /calc</code> route that reads two query params <code>a</code> and <code>b</code>, and returns:</p>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"a"</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">"b"</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">"sum"</span>: <span class="hljs-number">13</span>, <span class="hljs-attr">"product"</span>: <span class="hljs-number">30</span> }
+</div></code></pre>
+<p>If either <code>a</code> or <code>b</code> is missing, return <code>400</code> with <code>{ &quot;error&quot;: &quot;Params a and b are required&quot; }</code>.<br>
+Remember to convert them from strings to numbers.</p>
+<p><strong>Exercise 4</strong><br>
+Add a <code>GET /countries/:id/continent</code> route to your server from Exercise 1 that returns just the country's name and continent — not the full object:</p>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"name"</span>: <span class="hljs-string">"France"</span>, <span class="hljs-attr">"continent"</span>: <span class="hljs-string">"Europe"</span> }
+</div></code></pre>
+<hr>
+<h2 id="8-solutions">8. Solutions</h2>
+<h3 id="exercise-1">Exercise 1</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex1.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+<span class="hljs-keyword">const</span> countries = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"France"</span>,  <span class="hljs-attr">continent</span>: <span class="hljs-string">"Europe"</span>  },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Brazil"</span>,  <span class="hljs-attr">continent</span>: <span class="hljs-string">"Americas"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Japan"</span>,   <span class="hljs-attr">continent</span>: <span class="hljs-string">"Asia"</span>    },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">4</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">"Germany"</span>, <span class="hljs-attr">continent</span>: <span class="hljs-string">"Europe"</span>  },
+];
+
+app.get(<span class="hljs-string">"/countries"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json(countries);
+});
+
+app.get(<span class="hljs-string">"/countries/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">Number</span>(req.params.id);
+  <span class="hljs-keyword">const</span> country = countries.find(<span class="hljs-function"><span class="hljs-params">c</span> =&gt;</span> c.id === id);
+
+  <span class="hljs-keyword">if</span> (!country) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">`No country with id <span class="hljs-subst">${id}</span>`</span> });
+  }
+
+  res.json(country);
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server at http://localhost:3000"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-2">Exercise 2</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Replace the GET /countries handler in ex1.js:</span>
+app.get(<span class="hljs-string">"/countries"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> continent = req.query.continent;
+
+  <span class="hljs-keyword">if</span> (continent) {
+    <span class="hljs-keyword">const</span> filtered = countries.filter(<span class="hljs-function"><span class="hljs-params">c</span> =&gt;</span> c.continent === continent);
+    <span class="hljs-keyword">return</span> res.json(filtered);
+  }
+
+  res.json(countries);
+});
+</div></code></pre>
+<h3 id="exercise-3">Exercise 3</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// ex3.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+app.get(<span class="hljs-string">"/calc"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">if</span> (req.query.a === <span class="hljs-literal">undefined</span> || req.query.b === <span class="hljs-literal">undefined</span>) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Params a and b are required"</span> });
+  }
+
+  <span class="hljs-keyword">const</span> a = <span class="hljs-built_in">Number</span>(req.query.a);
+  <span class="hljs-keyword">const</span> b = <span class="hljs-built_in">Number</span>(req.query.b);
+
+  res.json({ a, b, <span class="hljs-attr">sum</span>: a + b, <span class="hljs-attr">product</span>: a * b });
+  <span class="hljs-comment">// { a, b } is shorthand for { a: a, b: b } when key and variable name match</span>
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Try: /calc?a=10&amp;b=3"</span>);
+});
+</div></code></pre>
+<h3 id="exercise-4">Exercise 4</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// Add to ex1.js, BEFORE the /:id route:</span>
+app.get(<span class="hljs-string">"/countries/:id/continent"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">Number</span>(req.params.id);
+  <span class="hljs-keyword">const</span> country = countries.find(<span class="hljs-function"><span class="hljs-params">c</span> =&gt;</span> c.id === id);
+
+  <span class="hljs-keyword">if</span> (!country) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">`No country with id <span class="hljs-subst">${id}</span>`</span> });
+  }
+
+  res.json({ <span class="hljs-attr">name</span>: country.name, <span class="hljs-attr">continent</span>: country.continent });
+});
+</div></code></pre>
+<blockquote>
+<p><strong>Important:</strong> Put <code>/countries/:id/continent</code> <strong>before</strong> <code>/countries/:id</code>. Express matches routes top to bottom — if <code>/:id</code> came first, visiting <code>/countries/1/continent</code> would match <code>/:id</code> with <code>id = &quot;1/continent&quot;</code> and fail.</p>
+</blockquote>
+<hr>
+<h2 id="9-recap">9. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>req.params</code></td>
+<td>Captures named segments from the URL path — always strings</td>
+</tr>
+<tr>
+<td><code>req.query</code></td>
+<td>Captures key=value pairs after <code>?</code> — always strings, always optional</td>
+</tr>
+<tr>
+<td><code>Number(str)</code></td>
+<td>Converts a string param/query to a number for comparison</td>
+</tr>
+<tr>
+<td><code>arr.filter(fn)</code></td>
+<td>Returns a new array of matching items</td>
+</tr>
+<tr>
+<td><code>arr.find(fn)</code></td>
+<td>Returns the first matching item, or <code>undefined</code></td>
+</tr>
+<tr>
+<td><code>return res.json(...)</code></td>
+<td>Sends response and exits the handler</td>
+</tr>
+<tr>
+<td>URL params</td>
+<td>For identity — which specific resource</td>
+</tr>
+<tr>
+<td>Query strings</td>
+<td>For options — how to filter or shape the response</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Next up — Day 8:</strong> POST requests — sending data <em>to</em> the server in a request body, using <code>express.json()</code> and <code>req.body</code>.</p>
+<hr>
+<h2 id="10-qa">10. Q&amp;A</h2>
+<p><em>(Questions from the lesson will be added here.)</em></p>
+
+</body>
+</html>

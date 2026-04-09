@@ -1,0 +1,3 @@
+Hello from sample.txt!
+This file is used by the Day 3 examples.
+Line 3: Node.js can read and write files like this.
