@@ -455,4 +455,22 @@ app.get("/messages/:id", function (req, res) {
 
 ## 11. Q&A
 
-*(Questions from the lesson will be added here.)*
+**Q: GET means obtaining — is it the server who obtains data through params/query strings, or the client who obtains the response?**
+
+It's the **client** doing the obtaining. GET is named from the client's point of view: "I want to GET something from the server."
+
+- The client sends a GET request → it is asking to receive data
+- The server receives that request → it looks up the data and sends it back
+- The client gets the response → that's the "getting"
+
+Params and query strings are just the client's way of saying *which* thing it wants to get — they travel inside the request, not the response.
+
+So the flow is:
+
+```
+Client:  "GET /books/1"   →   (I want to obtain book with id 1)
+Server:  looks up book 1  →   sends it back
+Client:  receives the book ✓  (this is the "getting")
+```
+
+Short version: **the client GETs, the server serves.**

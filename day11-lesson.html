@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day11-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-11--commonjs-vs-es-modules">Day 11 — CommonJS vs ES Modules</h1>
+<p><strong>Day goal:</strong> Understand the two module systems in Node.js — CommonJS (<code>require</code>) and ES Modules (<code>import</code>) — what they look like, how they differ, and which to use when.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Every file you've written so far uses CommonJS (<code>require</code> / <code>module.exports</code>). But modern JavaScript — in browsers, frameworks, and newer Node projects — uses ES Modules (<code>import</code> / <code>export</code>). You will see both in the wild, so today you learn to read and write each style and understand the key differences.</p>
+<hr>
+<h2 id="1-two-module-systems">1. Two Module Systems</h2>
+<p>Node.js supports two ways to split code across files:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CommonJS (CJS)</th>
+<th>ES Modules (ESM)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keywords</td>
+<td><code>require()</code> / <code>module.exports</code></td>
+<td><code>import</code> / <code>export</code></td>
+</tr>
+<tr>
+<td>Default in Node?</td>
+<td>Yes</td>
+<td>No — needs <code>&quot;type&quot;: &quot;module&quot;</code></td>
+</tr>
+<tr>
+<td>Used in this course?</td>
+<td>Days 2–10</td>
+<td>Today onwards</td>
+</tr>
+<tr>
+<td>Available since</td>
+<td>Node.js 0.x</td>
+<td>Node.js 12+</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Python analogy:</strong><br>
+Both are like Python's <code>import</code> — just two different syntaxes for the same idea.<br>
+CJS = older style, ESM = newer style.</p>
+</blockquote>
+<hr>
+<h2 id="2-commonjs--require--moduleexports">2. CommonJS — <code>require</code> / <code>module.exports</code></h2>
+<p>This is what you've been using all course. No extra setup needed.</p>
+<p><strong>Exporting</strong> — <code>cjs/math.js</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// cjs/math.js</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a + b; }
+<span class="hljs-keyword">const</span> PI = <span class="hljs-number">3.14159</span>;
+
+<span class="hljs-comment">// Put everything you want to share on module.exports</span>
+<span class="hljs-built_in">module</span>.exports = { add, PI };
+</div></code></pre>
+<p><strong>Importing</strong> — <code>cjs/main.js</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// cjs/main.js</span>
+<span class="hljs-comment">// Run: node day-11/cjs/main.js</span>
+
+<span class="hljs-keyword">const</span> math = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./math"</span>);       <span class="hljs-comment">// returns the whole exported object</span>
+<span class="hljs-built_in">console</span>.log(math.add(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>));          <span class="hljs-comment">// 5</span>
+<span class="hljs-built_in">console</span>.log(math.PI);                 <span class="hljs-comment">// 3.14159</span>
+
+<span class="hljs-comment">// Or destructure straight away:</span>
+<span class="hljs-keyword">const</span> { add, PI } = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./math"</span>);
+<span class="hljs-built_in">console</span>.log(add(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>));               <span class="hljs-comment">// 2</span>
+</div></code></pre>
+<p><strong>Run:</strong> <code>node day-11/cjs/main.js</code></p>
+<p>Key CJS rules:</p>
+<ul>
+<li><code>require()</code> can go <strong>anywhere</strong> in the file — even inside a function or <code>if</code> block.</li>
+<li>File extension is <strong>optional</strong> — <code>require(&quot;./math&quot;)</code> and <code>require(&quot;./math.js&quot;)</code> both work.</li>
+<li><code>module.exports</code> can be an object, a function, a class — anything.</li>
+</ul>
+<hr>
+<h2 id="3-es-modules--import--export">3. ES Modules — <code>import</code> / <code>export</code></h2>
+<p>The modern standard. To use ESM in Node you need one of:</p>
+<ul>
+<li><code>&quot;type&quot;: &quot;module&quot;</code> in your <code>package.json</code>, <strong>or</strong></li>
+<li>name your file <code>.mjs</code> instead of <code>.js</code></li>
+</ul>
+<p>The <code>esm/</code> folder already has <code>esm/package.json</code> with <code>&quot;type&quot;: &quot;module&quot;</code> set.</p>
+<p><strong>Exporting</strong> — <code>esm/math.js</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// esm/math.js</span>
+<span class="hljs-comment">// Each export is marked inline with the export keyword</span>
+<span class="hljs-keyword">export</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a + b; }
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> PI = <span class="hljs-number">3.14159</span>;
+</div></code></pre>
+<p><strong>Importing</strong> — <code>esm/main.js</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// esm/main.js</span>
+<span class="hljs-comment">// Run: node day-11/esm/main.js</span>
+
+<span class="hljs-keyword">import</span> { add, PI } <span class="hljs-keyword">from</span> <span class="hljs-string">"./math.js"</span>;  <span class="hljs-comment">// .js extension is REQUIRED in ESM</span>
+
+<span class="hljs-built_in">console</span>.log(add(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>));  <span class="hljs-comment">// 5</span>
+<span class="hljs-built_in">console</span>.log(PI);         <span class="hljs-comment">// 3.14159</span>
+
+<span class="hljs-comment">// Import everything under one name with * as</span>
+<span class="hljs-keyword">import</span> * <span class="hljs-keyword">as</span> math <span class="hljs-keyword">from</span> <span class="hljs-string">"./math.js"</span>;
+<span class="hljs-built_in">console</span>.log(math.add(<span class="hljs-number">5</span>, <span class="hljs-number">5</span>)); <span class="hljs-comment">// 10</span>
+</div></code></pre>
+<p><strong>Run:</strong> <code>node day-11/esm/main.js</code></p>
+<p>Key ESM rules:</p>
+<ul>
+<li><code>import</code> must go at the <strong>top of the file</strong> — not inside functions or <code>if</code> blocks.</li>
+<li>File extension (<code>.js</code>) is <strong>required</strong> in the path.</li>
+<li>Needs <code>&quot;type&quot;: &quot;module&quot;</code> in the nearest <code>package.json</code>.</li>
+</ul>
+<hr>
+<h2 id="4-named-vs-default-exports">4. Named vs Default Exports</h2>
+<p>There are two kinds of exports in ESM (and a CJS equivalent for each).</p>
+<h3 id="named-exports--use---on-import">Named exports — use <code>{ }</code> on import</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// exporting</span>
+<span class="hljs-keyword">export</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params"></span>) </span>{}
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> PI = <span class="hljs-number">3.14</span>;
+
+<span class="hljs-comment">// importing — names must match exactly</span>
+<span class="hljs-keyword">import</span> { add, PI } <span class="hljs-keyword">from</span> <span class="hljs-string">"./math.js"</span>;
+</div></code></pre>
+<h3 id="default-export--no---on-import">Default export — no <code>{ }</code> on import</h3>
+<pre class="hljs"><code><div><span class="hljs-comment">// exporting — one per file</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(<span class="hljs-params">name</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-string">"Hello, "</span> + name;
+}
+
+<span class="hljs-comment">// importing — you can name it anything you like</span>
+<span class="hljs-keyword">import</span> greet <span class="hljs-keyword">from</span> <span class="hljs-string">"./greet.js"</span>;
+<span class="hljs-keyword">import</span> hello <span class="hljs-keyword">from</span> <span class="hljs-string">"./greet.js"</span>;  <span class="hljs-comment">// also valid — any name works</span>
+</div></code></pre>
+<p>CJS equivalent of a default export:</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// exporting a single thing (not wrapped in an object)</span>
+<span class="hljs-built_in">module</span>.exports = <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(<span class="hljs-params">name</span>) </span>{
+  <span class="hljs-keyword">return</span> <span class="hljs-string">"Hello, "</span> + name;
+};
+
+<span class="hljs-comment">// importing</span>
+<span class="hljs-keyword">const</span> greet = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./greet"</span>);   <span class="hljs-comment">// the whole export IS the function</span>
+</div></code></pre>
+<p><strong>Beginner tip:</strong> Stick with <strong>named exports</strong> — they are easier to track and your editor can autocomplete them.</p>
+<hr>
+<h2 id="5-side-by-side-comparison">5. Side-by-Side Comparison</h2>
+<p><strong>Run:</strong> <code>node day-11/04-side-by-side.js</code></p>
+<pre class="hljs"><code><div>TASK              COMMONJS                          ES MODULES
+──────────────────────────────────────────────────────────────────
+Export a fn       module.exports = { add }          export function add() {}
+Import a fn       const { add } = require(&quot;./m&quot;)    import { add } from &quot;./m.js&quot;
+Import all        const m = require(&quot;./m&quot;)           import * as m from &quot;./m.js&quot;
+Default export    module.exports = myFn              export default myFn
+Default import    const myFn = require(&quot;./m&quot;)        import myFn from &quot;./m.js&quot;
+Enable it         default in Node                   &quot;type&quot;:&quot;module&quot; in package.json
+Extension needed? No                                 Yes (.js required)
+import at top?    No — anywhere                     Yes — top of file only
+</div></code></pre>
+<hr>
+<h2 id="6-which-should-you-use">6. Which Should You Use?</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Learning Node.js basics</td>
+<td><strong>CJS</strong> — simpler, no setup</td>
+</tr>
+<tr>
+<td>You see <code>require()</code> in existing code</td>
+<td><strong>CJS</strong> — stay consistent</td>
+</tr>
+<tr>
+<td>Modern project, framework (Next.js, Vite…)</td>
+<td><strong>ESM</strong></td>
+</tr>
+<tr>
+<td>Browser JavaScript</td>
+<td><strong>ESM</strong> — browsers don't support <code>require()</code></td>
+</tr>
+<tr>
+<td>You see <code>import</code> in existing code</td>
+<td><strong>ESM</strong> — stay consistent</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Simple rule for now:</strong> All your Node projects in this course use CJS. If you see a project with <code>&quot;type&quot;: &quot;module&quot;</code> in <code>package.json</code>, you are in ESM territory — use <code>import</code>/<code>export</code>.</p>
+<hr>
+<h2 id="7-syntax-notes">7. Syntax Notes</h2>
+<pre class="hljs"><code><div><span class="hljs-comment">// CJS — export</span>
+<span class="hljs-built_in">module</span>.exports = { thing1, thing2 };   <span class="hljs-comment">// object with named properties</span>
+<span class="hljs-built_in">module</span>.exports = myFunction;           <span class="hljs-comment">// single default (not in an object)</span>
+
+<span class="hljs-comment">// CJS — import</span>
+<span class="hljs-keyword">const</span> { thing1 } = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./file"</span>); <span class="hljs-comment">// destructure named</span>
+<span class="hljs-keyword">const</span> fn = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./file"</span>);         <span class="hljs-comment">// import the whole export</span>
+
+<span class="hljs-comment">// ESM — export</span>
+<span class="hljs-keyword">export</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">fn</span>(<span class="hljs-params"></span>) </span>{}               <span class="hljs-comment">// named export inline</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> X = <span class="hljs-number">42</span>;                  <span class="hljs-comment">// named export inline</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">fn</span>(<span class="hljs-params"></span>) </span>{}       <span class="hljs-comment">// default export (one per file)</span>
+
+<span class="hljs-comment">// ESM — import</span>
+<span class="hljs-keyword">import</span> { fn, X } <span class="hljs-keyword">from</span> <span class="hljs-string">"./file.js"</span>;    <span class="hljs-comment">// named — curly braces, exact names</span>
+<span class="hljs-keyword">import</span> fn <span class="hljs-keyword">from</span> <span class="hljs-string">"./file.js"</span>;           <span class="hljs-comment">// default — no curly braces, any name</span>
+<span class="hljs-keyword">import</span> * <span class="hljs-keyword">as</span> ns <span class="hljs-keyword">from</span> <span class="hljs-string">"./file.js"</span>;      <span class="hljs-comment">// all named exports under one object</span>
+</div></code></pre>
+<hr>
+<h2 id="8-exercises">8. Exercises</h2>
+<p><strong>Exercise 1 (CJS)</strong><br>
+Create <code>cjs/greet.js</code> that exports:</p>
+<ul>
+<li><code>greet(name)</code> — returns <code>&quot;Hello, &lt;name&gt;!&quot;</code></li>
+<li><code>DEFAULT_NAME</code> — the string <code>&quot;World&quot;</code></li>
+</ul>
+<p>In <code>cjs/ex1.js</code>, <code>require()</code> it and log:</p>
+<pre class="hljs"><code><div>Hello, Alice!
+Hello, World!
+</div></code></pre>
+<p><strong>Exercise 2 (CJS)</strong><br>
+Create <code>cjs/calculator.js</code> that exports <code>{ add, subtract, multiply }</code>.<br>
+In <code>cjs/ex2.js</code>, import <strong>only</strong> <code>add</code> and <code>multiply</code> using destructuring, and log <code>add(3,4)</code> and <code>multiply(3,4)</code>.</p>
+<p><strong>Exercise 3 (ESM)</strong><br>
+Inside <code>esm/</code>, create <code>greet.js</code> using named <code>export</code> for the same two things as Exercise 1.<br>
+In <code>esm/ex3.js</code>, import them and log the same output.</p>
+<p><strong>Exercise 4 (reading — no code)</strong><br>
+Answer these questions (put your answers in the Q&amp;A section below):</p>
+<ol>
+<li>What do you add to <code>package.json</code> to switch a folder to ESM?</li>
+<li>In ESM, do you need the <code>.js</code> extension in import paths?</li>
+<li>Can <code>require()</code> go inside a <code>for</code> loop? Can <code>import</code>?</li>
+<li>What does <code>module.exports = myFunction</code> mean — what does the importer receive?</li>
+</ol>
+<hr>
+<h2 id="9-solutions">9. Solutions</h2>
+<p>Files are ready to run:</p>
+<ul>
+<li><code>node day-11/cjs/ex1.js</code></li>
+<li><code>node day-11/cjs/ex2.js</code></li>
+<li><code>node day-11/esm/ex3.js</code></li>
+</ul>
+<p><strong>Exercise 1 — cjs/greet.js:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(<span class="hljs-params">name</span>) </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">"Hello, "</span> + name + <span class="hljs-string">"!"</span>; }
+<span class="hljs-keyword">const</span> DEFAULT_NAME = <span class="hljs-string">"World"</span>;
+<span class="hljs-built_in">module</span>.exports = { greet, DEFAULT_NAME };
+</div></code></pre>
+<p><strong>cjs/ex1.js:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> { greet, DEFAULT_NAME } = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./greet"</span>);
+<span class="hljs-built_in">console</span>.log(greet(<span class="hljs-string">"Alice"</span>));       <span class="hljs-comment">// Hello, Alice!</span>
+<span class="hljs-built_in">console</span>.log(greet(DEFAULT_NAME));  <span class="hljs-comment">// Hello, World!</span>
+</div></code></pre>
+<p><strong>Exercise 2 — cjs/calculator.js:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params">a, b</span>)      </span>{ <span class="hljs-keyword">return</span> a + b; }
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">subtract</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a - b; }
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">multiply</span>(<span class="hljs-params">a, b</span>) </span>{ <span class="hljs-keyword">return</span> a * b; }
+<span class="hljs-built_in">module</span>.exports = { add, subtract, multiply };
+</div></code></pre>
+<p><strong>cjs/ex2.js:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> { add, multiply } = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./calculator"</span>);
+<span class="hljs-built_in">console</span>.log(add(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>));      <span class="hljs-comment">// 7</span>
+<span class="hljs-built_in">console</span>.log(multiply(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)); <span class="hljs-comment">// 12</span>
+</div></code></pre>
+<p><strong>Exercise 3 — esm/greet.js:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">export</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(<span class="hljs-params">name</span>) </span>{ <span class="hljs-keyword">return</span> <span class="hljs-string">"Hello, "</span> + name + <span class="hljs-string">"!"</span>; }
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> DEFAULT_NAME = <span class="hljs-string">"World"</span>;
+</div></code></pre>
+<p><strong>esm/ex3.js:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">import</span> { greet, DEFAULT_NAME } <span class="hljs-keyword">from</span> <span class="hljs-string">"./greet.js"</span>;
+<span class="hljs-built_in">console</span>.log(greet(<span class="hljs-string">"Alice"</span>));       <span class="hljs-comment">// Hello, Alice!</span>
+<span class="hljs-built_in">console</span>.log(greet(DEFAULT_NAME));  <span class="hljs-comment">// Hello, World!</span>
+</div></code></pre>
+<p><strong>Exercise 4 answers:</strong></p>
+<ol>
+<li>Add <code>&quot;type&quot;: &quot;module&quot;</code> to <code>package.json</code>.</li>
+<li>Yes — <code>.js</code> is required in ESM import paths.</li>
+<li><code>require()</code> can go anywhere including loops. <code>import</code> must be at the top of the file only.</li>
+<li>The importer receives the function itself directly — not wrapped in an object. <code>const fn = require(&quot;./file&quot;)</code> — <code>fn</code> IS the function.</li>
+</ol>
+<hr>
+<h2 id="10-recap">10. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Key point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CommonJS</td>
+<td><code>require()</code> / <code>module.exports</code> — default in Node, no setup</td>
+</tr>
+<tr>
+<td>ES Modules</td>
+<td><code>import</code> / <code>export</code> — needs <code>&quot;type&quot;:&quot;module&quot;</code> in package.json</td>
+</tr>
+<tr>
+<td>Named export</td>
+<td><code>export function fn()</code> → <code>import { fn }</code> — names must match</td>
+</tr>
+<tr>
+<td>Default export</td>
+<td><code>export default fn</code> → <code>import fn</code> — any name works</td>
+</tr>
+<tr>
+<td>ESM extension rule</td>
+<td><code>.js</code> extension required in import paths</td>
+</tr>
+<tr>
+<td>ESM top-of-file rule</td>
+<td><code>import</code> must be at the top — not inside functions or loops</td>
+</tr>
+<tr>
+<td>Which to use</td>
+<td>CJS for this course; ESM when the project already uses it</td>
+</tr>
+</tbody>
+</table>
+<p>Next up — <strong>Day 12: Mini Project</strong> — you'll combine everything: routes, params, query strings, POST, JSON, and in-memory data into one small working backend.</p>
+<hr>
+<h2 id="12-qa">12. Q&amp;A</h2>
+<p><em>Questions from this lesson will appear here.</em></p>
+
+</body>
+</html>

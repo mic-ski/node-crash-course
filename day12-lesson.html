@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day12-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-12--mini-project-notes-api">Day 12 — Mini Project: Notes API</h1>
+<p><strong>Day goal:</strong> Build a small but complete backend API from scratch, using everything from the course — Express, routes, params, query strings, POST, JSON, in-memory data, and multiple files with CommonJS modules.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+This is the final day. Nothing new is introduced — this is about putting it all together into one working project you can run, test, and extend. By the end you will have a real HTTP API with five endpoints and a multi-file structure.</p>
+<hr>
+<h2 id="1-what-were-building">1. What We're Building</h2>
+<p>A <strong>Notes API</strong> — a backend that stores short notes in memory and lets you:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>URL</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/notes</code></td>
+<td>List all notes</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/notes?search=x</code></td>
+<td>Filter notes by keyword</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/notes/:id</code></td>
+<td>Get one note by id</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/notes</code></td>
+<td>Create a new note</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/notes/:id</code></td>
+<td>Delete a note by id</td>
+</tr>
+</tbody>
+</table>
+<p>Each note is a plain object:</p>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Buy groceries"</span>, <span class="hljs-attr">"content"</span>: <span class="hljs-string">"Milk, eggs, bread"</span> }
+</div></code></pre>
+<p>The data lives in a JavaScript array while the server runs — no database needed.</p>
+<hr>
+<h2 id="2-project-structure">2. Project Structure</h2>
+<pre class="hljs"><code><div>day-12/
+  server.js        ← entry point — sets up Express, mounts routes
+  data.js          ← in-memory data store (the notes array + helper functions)
+  routes/
+    notes.js       ← all route handlers for /notes
+  package.json
+</div></code></pre>
+<p>This is the standard three-layer pattern you'll see in real projects:</p>
+<ul>
+<li><strong>server.js</strong> — wires things together</li>
+<li><strong>routes/</strong> — what to do for each URL</li>
+<li><strong>data.js</strong> — where the data lives and how to access it</li>
+</ul>
+<hr>
+<h2 id="3-the-data-layer--datajs">3. The Data Layer — <code>data.js</code></h2>
+<p>This file owns the notes array and exposes functions to work with it.<br>
+Route handlers never touch the array directly — they call these functions.</p>
+<p><strong>Run:</strong> <code>node day-12/server.js</code> (data.js is loaded automatically)</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// data.js</span>
+<span class="hljs-keyword">let</span> notes = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Buy groceries"</span>,   <span class="hljs-attr">content</span>: <span class="hljs-string">"Milk, eggs, bread"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Read a book"</span>,     <span class="hljs-attr">content</span>: <span class="hljs-string">"Finish The Pragmatic Programmer"</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Exercise"</span>,        <span class="hljs-attr">content</span>: <span class="hljs-string">"30 minutes of walking"</span> },
+];
+<span class="hljs-keyword">let</span> nextId = <span class="hljs-number">4</span>;
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">getAll</span>(<span class="hljs-params"></span>)          </span>{ <span class="hljs-keyword">return</span> notes; }
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">getById</span>(<span class="hljs-params">id</span>) </span>{
+  <span class="hljs-keyword">return</span> notes.find(<span class="hljs-function"><span class="hljs-params">note</span> =&gt;</span> note.id === id); <span class="hljs-comment">// id is a number</span>
+}
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">search</span>(<span class="hljs-params">query</span>) </span>{
+  <span class="hljs-keyword">const</span> q = query.toLowerCase();
+  <span class="hljs-keyword">return</span> notes.filter(<span class="hljs-function"><span class="hljs-params">note</span> =&gt;</span>
+    note.title.toLowerCase().includes(q) ||
+    note.content.toLowerCase().includes(q)
+  );
+}
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">create</span>(<span class="hljs-params">title, content</span>) </span>{
+  <span class="hljs-keyword">const</span> note = { <span class="hljs-attr">id</span>: nextId, title, content };
+  nextId++;
+  notes.push(note);
+  <span class="hljs-keyword">return</span> note;
+}
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">remove</span>(<span class="hljs-params">id</span>) </span>{
+  <span class="hljs-keyword">const</span> index = notes.findIndex(<span class="hljs-function"><span class="hljs-params">note</span> =&gt;</span> note.id === id);
+  <span class="hljs-keyword">if</span> (index === <span class="hljs-number">-1</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+  notes.splice(index, <span class="hljs-number">1</span>);
+  <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
+}
+
+<span class="hljs-built_in">module</span>.exports = { getAll, getById, search, create, remove };
+</div></code></pre>
+<p><strong>New array methods used:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.find(fn)</code></td>
+<td>First item where fn returns true</td>
+<td>item or <code>undefined</code></td>
+</tr>
+<tr>
+<td><code>.filter(fn)</code></td>
+<td>All items where fn returns true</td>
+<td>new array</td>
+</tr>
+<tr>
+<td><code>.findIndex(fn)</code></td>
+<td>Index of first match</td>
+<td>number or <code>-1</code></td>
+</tr>
+<tr>
+<td><code>.splice(i, 1)</code></td>
+<td>Remove 1 item at index <code>i</code></td>
+<td>mutates the array</td>
+</tr>
+<tr>
+<td><code>.includes(str)</code></td>
+<td>Does string contain this?</td>
+<td>boolean</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="4-the-routes--routesnotesjs">4. The Routes — <code>routes/notes.js</code></h2>
+<p>This file creates an Express Router and defines one handler per endpoint.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// routes/notes.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> router  = express.Router(); <span class="hljs-comment">// mini Express app for just these routes</span>
+<span class="hljs-keyword">const</span> db      = <span class="hljs-built_in">require</span>(<span class="hljs-string">"../data"</span>);
+
+<span class="hljs-comment">// GET /notes  or  GET /notes?search=keyword</span>
+router.get(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> query = req.query.search;          <span class="hljs-comment">// string or undefined</span>
+  <span class="hljs-keyword">if</span> (query) {
+    <span class="hljs-keyword">const</span> results = db.search(query);
+    <span class="hljs-keyword">return</span> res.json({ <span class="hljs-attr">count</span>: results.length, <span class="hljs-attr">notes</span>: results });
+  }
+  <span class="hljs-keyword">const</span> all = db.getAll();
+  res.json({ <span class="hljs-attr">count</span>: all.length, <span class="hljs-attr">notes</span>: all });
+});
+
+<span class="hljs-comment">// GET /notes/:id</span>
+router.get(<span class="hljs-string">"/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">parseInt</span>(req.params.id, <span class="hljs-number">10</span>);  <span class="hljs-comment">// params are strings — convert!</span>
+  <span class="hljs-keyword">if</span> (<span class="hljs-built_in">isNaN</span>(id)) <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"id must be a number"</span> });
+
+  <span class="hljs-keyword">const</span> note = db.getById(id);
+  <span class="hljs-keyword">if</span> (!note) <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Note not found"</span> });
+
+  res.json(note);
+});
+
+<span class="hljs-comment">// POST /notes  — body: { "title": "...", "content": "..." }</span>
+router.post(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { title, content } = req.body;
+  <span class="hljs-keyword">if</span> (!title || !content) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"title and content are required"</span> });
+  }
+  <span class="hljs-keyword">const</span> note = db.create(title, content);
+  res.status(<span class="hljs-number">201</span>).json(note);              <span class="hljs-comment">// 201 Created</span>
+});
+
+<span class="hljs-comment">// DELETE /notes/:id</span>
+router.delete(<span class="hljs-string">"/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">parseInt</span>(req.params.id, <span class="hljs-number">10</span>);
+  <span class="hljs-keyword">if</span> (<span class="hljs-built_in">isNaN</span>(id)) <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"id must be a number"</span> });
+
+  <span class="hljs-keyword">const</span> deleted = db.remove(id);
+  <span class="hljs-keyword">if</span> (!deleted) <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Note not found"</span> });
+
+  res.json({ <span class="hljs-attr">message</span>: <span class="hljs-string">"Note deleted"</span>, id });
+});
+
+<span class="hljs-built_in">module</span>.exports = router;
+</div></code></pre>
+<hr>
+<h2 id="5-the-entry-point--serverjs">5. The Entry Point — <code>server.js</code></h2>
+<pre class="hljs"><code><div><span class="hljs-comment">// server.js</span>
+<span class="hljs-keyword">const</span> express     = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> notesRouter = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./routes/notes"</span>);
+
+<span class="hljs-keyword">const</span> app  = express();
+<span class="hljs-keyword">const</span> PORT = <span class="hljs-number">3000</span>;
+
+app.use(express.json());          <span class="hljs-comment">// parse JSON bodies → req.body</span>
+app.use(<span class="hljs-string">"/notes"</span>, notesRouter);   <span class="hljs-comment">// mount router: /notes + each route inside</span>
+
+app.get(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">message</span>: <span class="hljs-string">"Notes API"</span>, <span class="hljs-attr">endpoints</span>: { ... } });
+});
+
+<span class="hljs-comment">// 404 catch-all — must come last</span>
+app.use(<span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Route not found"</span> });
+});
+
+app.listen(PORT, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Notes API running on http://localhost:"</span> + PORT);
+});
+</div></code></pre>
+<p><strong>Key concept — <code>app.use(&quot;/notes&quot;, notesRouter)</code>:</strong><br>
+Express strips <code>/notes</code> from the URL before handing it to the router.<br>
+So <code>GET /notes/2</code> arrives at the router as <code>GET /2</code>, matching <code>router.get(&quot;/:id&quot;)</code>.</p>
+<hr>
+<h2 id="6-running-the-project">6. Running the Project</h2>
+<pre class="hljs"><code><div><span class="hljs-built_in">cd</span> day-12
+npm start
+<span class="hljs-comment"># or: node server.js</span>
+</div></code></pre>
+<p>Visit <code>http://localhost:3000</code> in your browser to see the endpoint list.</p>
+<hr>
+<h2 id="7-testing-all-endpoints">7. Testing All Endpoints</h2>
+<h3 id="get-all-notes">GET all notes</h3>
+<pre class="hljs"><code><div>curl http://localhost:3000/notes
+</div></code></pre>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"count"</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">"notes"</span>: [ ... ] }
+</div></code></pre>
+<h3 id="get-with-search">GET with search</h3>
+<pre class="hljs"><code><div>curl <span class="hljs-string">"http://localhost:3000/notes?search=book"</span>
+</div></code></pre>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"count"</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">"notes"</span>: [{ <span class="hljs-attr">"id"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Read a book"</span>, ... }] }
+</div></code></pre>
+<h3 id="get-one-note">GET one note</h3>
+<pre class="hljs"><code><div>curl http://localhost:3000/notes/2
+</div></code></pre>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"id"</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"Read a book"</span>, <span class="hljs-attr">"content"</span>: <span class="hljs-string">"Finish The Pragmatic Programmer"</span> }
+</div></code></pre>
+<h3 id="post--create-a-note">POST — create a note</h3>
+<pre class="hljs"><code><div>curl -X POST http://localhost:3000/notes \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"title\":\"My note\",\"content\":\"Hello!\"}"</span>
+</div></code></pre>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"id"</span>: <span class="hljs-number">4</span>, <span class="hljs-attr">"title"</span>: <span class="hljs-string">"My note"</span>, <span class="hljs-attr">"content"</span>: <span class="hljs-string">"Hello!"</span> }
+</div></code></pre>
+<h3 id="delete-a-note">DELETE a note</h3>
+<pre class="hljs"><code><div>curl -X DELETE http://localhost:3000/notes/1
+</div></code></pre>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"message"</span>: <span class="hljs-string">"Note deleted"</span>, <span class="hljs-attr">"id"</span>: <span class="hljs-number">1</span> }
+</div></code></pre>
+<h3 id="error-cases">Error cases</h3>
+<pre class="hljs"><code><div>curl http://localhost:3000/notes/99     <span class="hljs-comment"># 404: Note not found</span>
+curl http://localhost:3000/notes/abc    <span class="hljs-comment"># 400: id must be a number</span>
+curl -X POST http://localhost:3000/notes \
+  -H <span class="hljs-string">"Content-Type: application/json"</span> \
+  -d <span class="hljs-string">"{\"title\":\"no content\"}"</span>       <span class="hljs-comment"># 400: title and content are required</span>
+</div></code></pre>
+<hr>
+<h2 id="8-concepts-from-each-day--where-they-appear">8. Concepts from Each Day — Where They Appear</h2>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Concept</th>
+<th>Where in this project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Day 1</td>
+<td>arrays, objects, functions</td>
+<td><code>data.js</code> — notes array, note objects, helper functions</td>
+</tr>
+<tr>
+<td>Day 2</td>
+<td><code>require</code> / <code>module.exports</code></td>
+<td>every file — <code>data.js</code>, <code>routes/notes.js</code>, <code>server.js</code></td>
+</tr>
+<tr>
+<td>Day 4</td>
+<td>sync code, callbacks</td>
+<td><code>app.listen(PORT, callback)</code></td>
+</tr>
+<tr>
+<td>Day 6</td>
+<td>Express, <code>app.use</code>, <code>res.json</code></td>
+<td><code>server.js</code> setup</td>
+</tr>
+<tr>
+<td>Day 7</td>
+<td><code>req.params</code>, <code>req.query</code></td>
+<td><code>GET /notes/:id</code>, <code>GET /notes?search=</code></td>
+</tr>
+<tr>
+<td>Day 8</td>
+<td><code>express.json()</code>, <code>req.body</code></td>
+<td><code>POST /notes</code></td>
+</tr>
+<tr>
+<td>Day 9</td>
+<td><code>package.json</code>, npm scripts</td>
+<td><code>npm start</code></td>
+</tr>
+<tr>
+<td>Day 10</td>
+<td>error handling, status codes</td>
+<td><code>400</code>, <code>404</code> responses with messages</td>
+</tr>
+<tr>
+<td>Day 11</td>
+<td>CommonJS modules</td>
+<td>all <code>require()</code> / <code>module.exports</code> calls</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="9-exercises">9. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+Add a <code>GET /notes/count</code> route that returns just the total number of notes:</p>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"count"</span>: <span class="hljs-number">3</span> }
+</div></code></pre>
+<p>Hint: add it to <code>routes/notes.js</code>. Watch out — where does it need to go relative to <code>/:id</code>?</p>
+<p><strong>Exercise 2</strong><br>
+Add basic validation to <code>POST /notes</code>: reject requests where <code>title</code> is shorter than 3 characters. Return a <code>400</code> with a helpful message.</p>
+<p><strong>Exercise 3</strong><br>
+Add a <code>PUT /notes/:id</code> route that updates an existing note's title and/or content.</p>
+<ul>
+<li>If the note doesn't exist, return <code>404</code>.</li>
+<li>Only update the fields that were actually sent in the body.</li>
+<li>Return the updated note.</li>
+</ul>
+<p><strong>Exercise 4 (bonus)</strong><br>
+Make the data persistent across restarts using <code>fs</code>.</p>
+<ul>
+<li>On startup, read notes from a <code>notes.json</code> file (if it exists).</li>
+<li>After every <code>create</code> or <code>remove</code>, write the updated array back to <code>notes.json</code>.</li>
+<li>Hint: look back at Day 3 for <code>fs.readFileSync</code> / <code>fs.writeFileSync</code> and <code>JSON.parse</code> / <code>JSON.stringify</code>.</li>
+</ul>
+<hr>
+<h2 id="10-solutions">10. Solutions</h2>
+<p><strong>Exercise 1 — count route (must go BEFORE <code>/:id</code>):</strong></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// routes/notes.js — add before router.get("/:id", ...)</span>
+router.get(<span class="hljs-string">"/count"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">count</span>: db.getAll().length });
+});
+</div></code></pre>
+<blockquote>
+<p>It must come before <code>/:id</code> because Express matches routes in order —
+<code>/count</code> would be captured by <code>/:id</code> (with <code>id = &quot;count&quot;</code>) if it comes after.</p>
+</blockquote>
+<p><strong>Exercise 2 — title length validation:</strong></p>
+<pre class="hljs"><code><div>router.post(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> { title, content } = req.body;
+  <span class="hljs-keyword">if</span> (!title || !content) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"title and content are required"</span> });
+  }
+  <span class="hljs-keyword">if</span> (title.length &lt; <span class="hljs-number">3</span>) {
+    <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"title must be at least 3 characters"</span> });
+  }
+  <span class="hljs-keyword">const</span> note = db.create(title, content);
+  res.status(<span class="hljs-number">201</span>).json(note);
+});
+</div></code></pre>
+<p><strong>Exercise 3 — update route, add to <code>data.js</code> and <code>routes/notes.js</code>:</strong></p>
+<p>In <code>data.js</code>:</p>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">update</span>(<span class="hljs-params">id, fields</span>) </span>{
+  <span class="hljs-keyword">const</span> note = notes.find(<span class="hljs-function"><span class="hljs-params">n</span> =&gt;</span> n.id === id);
+  <span class="hljs-keyword">if</span> (!note) <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+  <span class="hljs-keyword">if</span> (fields.title)   note.title   = fields.title;
+  <span class="hljs-keyword">if</span> (fields.content) note.content = fields.content;
+  <span class="hljs-keyword">return</span> note;
+}
+<span class="hljs-comment">// add "update" to module.exports</span>
+</div></code></pre>
+<p>In <code>routes/notes.js</code>:</p>
+<pre class="hljs"><code><div>router.put(<span class="hljs-string">"/:id"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  <span class="hljs-keyword">const</span> id = <span class="hljs-built_in">parseInt</span>(req.params.id, <span class="hljs-number">10</span>);
+  <span class="hljs-keyword">if</span> (<span class="hljs-built_in">isNaN</span>(id)) <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">400</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"id must be a number"</span> });
+
+  <span class="hljs-keyword">const</span> updated = db.update(id, req.body);
+  <span class="hljs-keyword">if</span> (!updated) <span class="hljs-keyword">return</span> res.status(<span class="hljs-number">404</span>).json({ <span class="hljs-attr">error</span>: <span class="hljs-string">"Note not found"</span> });
+
+  res.json(updated);
+});
+</div></code></pre>
+<p><strong>Exercise 4 — file persistence, in <code>data.js</code>:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> fs   = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+<span class="hljs-keyword">const</span> FILE = path.join(__dirname, <span class="hljs-string">"notes.json"</span>);
+
+<span class="hljs-comment">// load on startup</span>
+<span class="hljs-keyword">let</span> notes = [];
+<span class="hljs-keyword">try</span> {
+  notes = <span class="hljs-built_in">JSON</span>.parse(fs.readFileSync(FILE, <span class="hljs-string">"utf8"</span>));
+} <span class="hljs-keyword">catch</span> (err) {
+  <span class="hljs-comment">// file doesn't exist yet — start with defaults</span>
+  notes = [ { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">title</span>: <span class="hljs-string">"Buy groceries"</span>, <span class="hljs-attr">content</span>: <span class="hljs-string">"Milk, eggs, bread"</span> } ];
+}
+<span class="hljs-keyword">let</span> nextId = notes.reduce(<span class="hljs-function">(<span class="hljs-params">max, n</span>) =&gt;</span> <span class="hljs-built_in">Math</span>.max(max, n.id), <span class="hljs-number">0</span>) + <span class="hljs-number">1</span>;
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">save</span>(<span class="hljs-params"></span>) </span>{
+  fs.writeFileSync(FILE, <span class="hljs-built_in">JSON</span>.stringify(notes, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>));
+}
+
+<span class="hljs-comment">// call save() at the end of create() and remove()</span>
+</div></code></pre>
+<hr>
+<h2 id="11-recap">11. Recap</h2>
+<p>You built a working five-endpoint REST API in Node.js using:</p>
+<ul>
+<li><strong>Express</strong> for routing and middleware</li>
+<li><strong>Express Router</strong> to split routes into a separate file</li>
+<li><strong>CommonJS modules</strong> to share code across files</li>
+<li><strong><code>req.params</code></strong> for URL segments (<code>/notes/:id</code>)</li>
+<li><strong><code>req.query</code></strong> for query strings (<code>?search=book</code>)</li>
+<li><strong><code>req.body</code></strong> + <code>express.json()</code> for POST request bodies</li>
+<li><strong>HTTP status codes</strong> — <code>200</code>, <code>201</code>, <code>400</code>, <code>404</code></li>
+<li><strong>In-memory data</strong> with array methods: <code>find</code>, <code>filter</code>, <code>findIndex</code>, <code>splice</code></li>
+</ul>
+<p>That's the 12-day course complete. You now have enough Node.js and JavaScript to follow a real backend course confidently — you know how servers work, how routes are structured, how data flows from client to server and back, and how projects are organised.</p>
+<hr>
+<h2 id="12-qa">12. Q&amp;A</h2>
+<p><em>Questions from this lesson will appear here.</em></p>
+
+</body>
+</html>

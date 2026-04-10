@@ -1,0 +1,17 @@
+{
+  "name": "day-09",
+  "version": "1.0.0",
+  "main": "01-package-json.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node 04-scripts.js",
+    "read-pkg": "node 01-package-json.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Day 9 - npm and packages",
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}

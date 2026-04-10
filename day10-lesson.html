@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day10-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-10--errors-and-debugging">Day 10 — Errors and Debugging</h1>
+<p><strong>Day goal:</strong> Learn to read error messages, understand stack traces, recognise the most common Node.js errors, and debug using <code>console.log()</code>.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Every programmer — beginner and expert — spends a lot of time reading error messages. Being comfortable with errors is one of the most practical skills you can build. Once you can read a stack trace and know the common error types, bugs stop being scary and become puzzles you can solve.</p>
+<hr>
+<h2 id="1-types-of-errors">1. Types of Errors</h2>
+<p>There are three main kinds of errors in Node.js:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>When it happens</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SyntaxError</strong></td>
+<td>Before the code runs — Node refuses to start</td>
+<td>Missing <code>)</code>, typo in <code>function</code></td>
+</tr>
+<tr>
+<td><strong>RuntimeError</strong></td>
+<td>While the code is running</td>
+<td>Calling <code>.toUpperCase()</code> on <code>undefined</code></td>
+</tr>
+<tr>
+<td><strong>Logic error</strong></td>
+<td>Code runs fine but gives the wrong result</td>
+<td>Loop starts at <code>1</code> instead of <code>0</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="2-syntax-errors">2. Syntax Errors</h2>
+<p>A syntax error means you wrote invalid JavaScript. Node reads the file, finds the problem, and refuses to run anything.</p>
+<pre class="hljs"><code><div>node day-10/broken.js
+</div></code></pre>
+<pre class="hljs"><code><div>/path/broken.js:3
+function greet(name {
+                    ^
+SyntaxError: Unexpected token '{'
+</div></code></pre>
+<p><strong>How to fix:</strong></p>
+<ol>
+<li>Read the error — it gives you a <strong>line number</strong>.</li>
+<li>Look at that line (and the line above — errors are sometimes reported one line late).</li>
+<li>Look for: missing <code>)</code> <code>]</code> <code>}</code>, missing quotes <code>&quot;</code> <code>'</code>, typo in a keyword like <code>funtion</code>.</li>
+</ol>
+<p><strong>Run:</strong> <code>node day-10/01-syntax-errors.js</code> — read the comments inside.</p>
+<hr>
+<h2 id="3-runtime-errors">3. Runtime Errors</h2>
+<p>These happen while the code is running — the program starts, then crashes.</p>
+<p><strong>Run:</strong> <code>node day-10/02-runtime-errors.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 02-runtime-errors.js</span>
+
+<span class="hljs-comment">// TypeError — wrong type or wrong method name</span>
+<span class="hljs-keyword">const</span> name = <span class="hljs-string">"Alice"</span>;
+name.toUppercase(); <span class="hljs-comment">// crash! correct is .toUpperCase()</span>
+<span class="hljs-comment">// TypeError: name.toUppercase is not a function</span>
+
+<span class="hljs-comment">// ReferenceError — variable used before being declared</span>
+<span class="hljs-built_in">console</span>.log(age); <span class="hljs-comment">// crash! "age" doesn't exist yet</span>
+<span class="hljs-comment">// ReferenceError: age is not defined</span>
+
+<span class="hljs-comment">// TypeError — accessing a property on undefined</span>
+<span class="hljs-keyword">const</span> users = [{ <span class="hljs-attr">name</span>: <span class="hljs-string">"Alice"</span> }];
+<span class="hljs-keyword">const</span> user = users[<span class="hljs-number">5</span>]; <span class="hljs-comment">// undefined (no crash yet)</span>
+<span class="hljs-built_in">console</span>.log(user.name); <span class="hljs-comment">// crash NOW</span>
+<span class="hljs-comment">// TypeError: Cannot read properties of undefined (reading 'name')</span>
+</div></code></pre>
+<p>The two most common runtime errors:</p>
+<ul>
+<li><strong>TypeError</strong> — wrong type, wrong method name, or property access on <code>undefined</code></li>
+<li><strong>ReferenceError</strong> — variable doesn't exist</li>
+</ul>
+<hr>
+<h2 id="4-stack-traces">4. Stack Traces</h2>
+<p>When your code crashes, Node prints a <strong>stack trace</strong> — the chain of function calls that led to the error.</p>
+<p><strong>Run:</strong> <code>node day-10/03-stack-traces.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-stack-traces.js</span>
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">add</span>(<span class="hljs-params">a, b</span>) </span>{
+  <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Error</span>(<span class="hljs-string">"Something went wrong in add()"</span>);
+}
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">calculate</span>(<span class="hljs-params">x, y</span>) </span>{ <span class="hljs-keyword">return</span> add(x, y); }
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">run</span>(<span class="hljs-params"></span>) </span>{ <span class="hljs-keyword">return</span> calculate(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>); }
+
+<span class="hljs-keyword">try</span> {
+  run();
+} <span class="hljs-keyword">catch</span> (err) {
+  <span class="hljs-built_in">console</span>.log(err.stack);
+}
+</div></code></pre>
+<p>Output:</p>
+<pre class="hljs"><code><div>Error: Something went wrong in add()
+    at add (03-stack-traces.js:4)        ← where it crashed
+    at calculate (03-stack-traces.js:7)  ← called by calculate
+    at run (03-stack-traces.js:8)        ← called by run
+    at Object.&lt;anonymous&gt; (03-stack-traces.js:11)
+</div></code></pre>
+<p><strong>How to read a stack trace:</strong></p>
+<ol>
+<li>The <strong>first line</strong> = error type + message. Read this first.</li>
+<li>Read the call list <strong>top to bottom</strong> = most recent call first.</li>
+<li><strong>Ignore</strong> lines with <code>node:internal</code> or <code>node_modules</code> — those are not your code.</li>
+<li>Find <strong>your file name</strong> — that's where to look.</li>
+</ol>
+<hr>
+<h2 id="5-try--catch">5. <code>try</code> / <code>catch</code></h2>
+<p><code>try/catch</code> lets you handle errors gracefully instead of crashing.</p>
+<pre class="hljs"><code><div><span class="hljs-comment">// attempt something that might fail</span>
+<span class="hljs-keyword">try</span> {
+  <span class="hljs-keyword">const</span> data = <span class="hljs-built_in">JSON</span>.parse(<span class="hljs-string">"not valid json"</span>); <span class="hljs-comment">// throws SyntaxError</span>
+} <span class="hljs-keyword">catch</span> (err) {
+  <span class="hljs-comment">// err is the Error object</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Error type:"</span>, err.constructor.name); <span class="hljs-comment">// "SyntaxError"</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Message:"</span>, err.message);              <span class="hljs-comment">// human-readable description</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Code:"</span>, err.code);                    <span class="hljs-comment">// e.g. "ENOENT" for file errors</span>
+}
+</div></code></pre>
+<blockquote>
+<p><strong>Python analogy:</strong> <code>try/catch</code> is exactly like <code>try/except</code> in Python.</p>
+</blockquote>
+<hr>
+<h2 id="6-common-nodejs-errors">6. Common Node.js Errors</h2>
+<p><strong>Run:</strong> <code>node day-10/04-common-errors.js</code></p>
+<h3 id="cannot-find-module">Cannot find module</h3>
+<pre class="hljs"><code><div>Error: Cannot find module './myFile'
+</div></code></pre>
+<p>Causes: typo in path, forgot <code>npm install</code>, wrong <code>./</code> vs <code>../</code>.</p>
+<h3 id="cannot-read-properties-of-undefined">Cannot read properties of undefined</h3>
+<pre class="hljs"><code><div>TypeError: Cannot read properties of undefined (reading 'name')
+</div></code></pre>
+<p>Cause: accessing <code>.name</code> on something that is <code>undefined</code>.<br>
+Fix: check the value exists first.</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">if</span> (user) {
+  <span class="hljs-built_in">console</span>.log(user.name);
+}
+</div></code></pre>
+<h3 id="enoent--file-not-found">ENOENT — file not found</h3>
+<pre class="hljs"><code><div>Error: ENOENT: no such file or directory, open './data.txt'
+</div></code></pre>
+<p>Cause: the file path is wrong or the file doesn't exist.<br>
+Fix: check the path; use <code>try/catch</code> and test <code>err.code === &quot;ENOENT&quot;</code>.</p>
+<h3 id="eaddrinuse--port-already-in-use">EADDRINUSE — port already in use</h3>
+<pre class="hljs"><code><div>Error: listen EADDRINUSE: address already in use :::3000
+</div></code></pre>
+<p>Cause: you already have a server running on that port.<br>
+Fix: press <code>Ctrl+C</code> in the other terminal, or use a different port.</p>
+<hr>
+<h2 id="7-debugging-with-consolelog">7. Debugging with <code>console.log()</code></h2>
+<p><code>console.log()</code> is the simplest and most-used debugging tool.</p>
+<p><strong>Run:</strong> <code>node day-10/05-debug-with-log.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// Always label your logs</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"user:"</span>, user);          <span class="hljs-comment">// good</span>
+<span class="hljs-built_in">console</span>.log(user);                   <span class="hljs-comment">// harder to scan</span>
+
+<span class="hljs-comment">// Log inside loops to see every step</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; scores.length; i++) {
+  total += scores[i];
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"After index"</span>, i, <span class="hljs-string">"→ total:"</span>, total);
+}
+
+<span class="hljs-comment">// Check the actual type of a value</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-keyword">typeof</span> <span class="hljs-string">"42"</span>);  <span class="hljs-comment">// "string" — not a number!</span>
+
+<span class="hljs-comment">// Pretty-print nested objects</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-built_in">JSON</span>.stringify(order, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>)); <span class="hljs-comment">// 2 = indent spaces</span>
+</div></code></pre>
+<p><strong><code>console.error()</code></strong> — same as <code>console.log</code> but prints to stderr. Use it for error messages so they stand out.</p>
+<hr>
+<h2 id="8-syntax-notes">8. Syntax Notes</h2>
+<pre class="hljs"><code><div><span class="hljs-comment">// throw — create an error manually</span>
+<span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">Error</span>(<span class="hljs-string">"message"</span>);    <span class="hljs-comment">// creates an Error object and crashes unless caught</span>
+
+<span class="hljs-comment">// try/catch — handle errors without crashing</span>
+<span class="hljs-keyword">try</span> {
+  <span class="hljs-comment">// code that might fail</span>
+} <span class="hljs-keyword">catch</span> (err) {
+  <span class="hljs-comment">// err.message  — human-readable description   (string)</span>
+  <span class="hljs-comment">// err.stack    — full stack trace             (string)</span>
+  <span class="hljs-comment">// err.code     — short code for system errors (e.g. "ENOENT")</span>
+}
+
+<span class="hljs-comment">// typeof — check the type of any value</span>
+<span class="hljs-keyword">typeof</span> <span class="hljs-string">"hello"</span>    <span class="hljs-comment">// "string"</span>
+<span class="hljs-keyword">typeof</span> <span class="hljs-number">42</span>         <span class="hljs-comment">// "number"</span>
+<span class="hljs-keyword">typeof</span> <span class="hljs-literal">true</span>       <span class="hljs-comment">// "boolean"</span>
+<span class="hljs-keyword">typeof</span> <span class="hljs-literal">undefined</span>  <span class="hljs-comment">// "undefined"</span>
+<span class="hljs-keyword">typeof</span> {}         <span class="hljs-comment">// "object"</span>
+<span class="hljs-keyword">typeof</span> []         <span class="hljs-comment">// "object"  (arrays are objects in JS)</span>
+<span class="hljs-keyword">typeof</span> <span class="hljs-literal">null</span>       <span class="hljs-comment">// "object"  (a known quirk of JavaScript)</span>
+</div></code></pre>
+<hr>
+<h2 id="9-exercises">9. Exercises</h2>
+<p><strong>Exercise 1</strong><br>
+The code below has a syntax error. Run it, read the error, and fix it.</p>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">greet</span>(<span class="hljs-params">name</span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Hello, "</span> + name)
+}
+greet(<span class="hljs-string">"Alice"</span>
+greet(<span class="hljs-string">"Bob"</span>);
+</div></code></pre>
+<p><strong>Exercise 2</strong><br>
+The code below crashes at runtime. Wrap it in <code>try/catch</code>, catch the error, and log <code>err.message</code> instead of crashing.</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> items = [<span class="hljs-string">"apple"</span>, <span class="hljs-string">"banana"</span>];
+<span class="hljs-built_in">console</span>.log(items[<span class="hljs-number">0</span>].toUpperCase()); <span class="hljs-comment">// works fine</span>
+<span class="hljs-built_in">console</span>.log(items[<span class="hljs-number">5</span>].toUpperCase()); <span class="hljs-comment">// crashes — why?</span>
+</div></code></pre>
+<p><strong>Exercise 3</strong><br>
+This function should sum an array but returns the wrong answer. Add <code>console.log()</code> statements inside the loop to find the bug.</p>
+<pre class="hljs"><code><div><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">sumArray</span>(<span class="hljs-params">nums</span>) </span>{
+  <span class="hljs-keyword">let</span> total = <span class="hljs-number">0</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">1</span>; i &lt;= nums.length; i++) {
+    total += nums[i];
+  }
+  <span class="hljs-keyword">return</span> total;
+}
+<span class="hljs-built_in">console</span>.log(sumArray([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>])); <span class="hljs-comment">// expected: 15</span>
+</div></code></pre>
+<p><strong>Exercise 4</strong><br>
+Try to read a file that does not exist using <code>fs.readFileSync()</code>.<br>
+Catch the error and check if <code>err.code === &quot;ENOENT&quot;</code>.<br>
+Log <code>&quot;File not found!&quot;</code> instead of crashing.</p>
+<hr>
+<h2 id="10-solutions">10. Solutions</h2>
+<p>See <code>day-10/07-solutions.js</code> for working code.</p>
+<p><strong>Exercise 1 — bug was missing <code>)</code> on <code>greet(&quot;Alice&quot;</code>:</strong></p>
+<pre class="hljs"><code><div>greet(<span class="hljs-string">"Alice"</span>); <span class="hljs-comment">// add the closing )</span>
+</div></code></pre>
+<p><strong>Exercise 2 — <code>items[5]</code> is <code>undefined</code>, <code>.toUpperCase()</code> crashes on it:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">try</span> {
+  <span class="hljs-built_in">console</span>.log(items[<span class="hljs-number">0</span>].toUpperCase());
+  <span class="hljs-built_in">console</span>.log(items[<span class="hljs-number">5</span>].toUpperCase()); <span class="hljs-comment">// TypeError caught here</span>
+} <span class="hljs-keyword">catch</span> (err) {
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Caught:"</span>, err.message);
+}
+</div></code></pre>
+<p><strong>Exercise 3 — two bugs: starts at <code>i = 1</code> (skips index 0), and <code>i &lt;= length</code> reads past the end:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; nums.length; i++) { <span class="hljs-comment">// 0 and &lt; fixed</span>
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"i:"</span>, i, <span class="hljs-string">"nums[i]:"</span>, nums[i]);
+  total += nums[i];
+}
+</div></code></pre>
+<p><strong>Exercise 4:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">try</span> {
+  fs.readFileSync(<span class="hljs-string">"./ghost-file.txt"</span>, <span class="hljs-string">"utf8"</span>);
+} <span class="hljs-keyword">catch</span> (err) {
+  <span class="hljs-keyword">if</span> (err.code === <span class="hljs-string">"ENOENT"</span>) {
+    <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"File not found!"</span>);
+  }
+}
+</div></code></pre>
+<hr>
+<h2 id="11-recap">11. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Key point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SyntaxError</td>
+<td>Invalid JS — caught before the code runs</td>
+</tr>
+<tr>
+<td>TypeError</td>
+<td>Wrong type or method, or property of <code>undefined</code></td>
+</tr>
+<tr>
+<td>ReferenceError</td>
+<td>Variable used before it was declared</td>
+</tr>
+<tr>
+<td>Stack trace</td>
+<td>Read top-down; look for your own file name</td>
+</tr>
+<tr>
+<td><code>try/catch</code></td>
+<td>Handle errors without crashing</td>
+</tr>
+<tr>
+<td><code>err.message</code></td>
+<td>Human-readable error description</td>
+</tr>
+<tr>
+<td><code>err.code</code></td>
+<td>Short code for system errors (<code>ENOENT</code>, <code>EADDRINUSE</code>)</td>
+</tr>
+<tr>
+<td><code>console.log()</code></td>
+<td>Your main debugging tool — label everything</td>
+</tr>
+<tr>
+<td><code>typeof</code></td>
+<td>Check the actual type of a value at runtime</td>
+</tr>
+</tbody>
+</table>
+<p>Next up — <strong>Day 11: CommonJS vs ES Modules</strong> — <code>require</code> vs <code>import</code>, and when to use each.</p>
+<hr>
+<h2 id="12-qa">12. Q&amp;A</h2>
+<p><em>Questions from this lesson will appear here.</em></p>
+
+</body>
+</html>

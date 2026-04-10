@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>day09-lesson.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+<link rel="stylesheet" href="file:///c%3A/VSCODE/node-crash-course/dark-theme.css" type="text/css">
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="day-9--npm-and-packages">Day 9 — npm and Packages</h1>
+<p><strong>Day goal:</strong> Understand what npm is, what <code>package.json</code> does, how to install packages, and how to define npm scripts to run your project.</p>
+<p><strong>How it fits the bigger picture:</strong><br>
+Every real Node.js project uses npm. Days 6–8 used Express but skipped over how it got there. Today you understand the tooling behind it — the thing that makes sharing and reusing code possible.</p>
+<hr>
+<h2 id="1-what-is-npm">1. What is npm?</h2>
+<p>npm stands for <strong>Node Package Manager</strong>. It comes bundled with Node.js.</p>
+<p>It does two things:</p>
+<ol>
+<li><strong>Installs packages</strong> (libraries) from the internet into your project.</li>
+<li><strong>Runs scripts</strong> you define (like <code>start</code>, <code>test</code>, custom shortcuts).</li>
+</ol>
+<blockquote>
+<p><strong>Python analogy:</strong> npm is like <code>pip</code>. <code>package.json</code> is like <code>requirements.txt</code> (but more powerful).</p>
+</blockquote>
+<hr>
+<h2 id="2-packagejson">2. <code>package.json</code></h2>
+<p><code>package.json</code> is a plain JSON file that describes your project. Every Node.js project has one.</p>
+<p>You create it by running:</p>
+<pre class="hljs"><code><div>npm init -y
+</div></code></pre>
+<p>(<code>-y</code> skips all the questions and uses sensible defaults.)</p>
+<p>Example <code>package.json</code>:</p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-attr">"name"</span>: <span class="hljs-string">"my-project"</span>,
+  <span class="hljs-attr">"version"</span>: <span class="hljs-string">"1.0.0"</span>,
+  <span class="hljs-attr">"description"</span>: <span class="hljs-string">"A small Node app"</span>,
+  <span class="hljs-attr">"main"</span>: <span class="hljs-string">"index.js"</span>,
+  <span class="hljs-attr">"scripts"</span>: {
+    <span class="hljs-attr">"start"</span>: <span class="hljs-string">"node index.js"</span>,
+    <span class="hljs-attr">"greet"</span>: <span class="hljs-string">"node -e \"console.log('hello')\""</span>
+  },
+  <span class="hljs-attr">"dependencies"</span>: {
+    <span class="hljs-attr">"express"</span>: <span class="hljs-string">"^5.2.1"</span>
+  }
+}
+</div></code></pre>
+<p>Key fields:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Your project name (string)</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Current version (string)</td>
+</tr>
+<tr>
+<td><code>main</code></td>
+<td>Entry point file</td>
+</tr>
+<tr>
+<td><code>scripts</code></td>
+<td>Shortcut commands (object)</td>
+</tr>
+<tr>
+<td><code>dependencies</code></td>
+<td>Packages your project needs (object)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="3-installing-a-package">3. Installing a Package</h2>
+<pre class="hljs"><code><div>npm install express
+</div></code></pre>
+<p>This does three things:</p>
+<ol>
+<li>Downloads Express into <code>node_modules/</code></li>
+<li>Adds <code>&quot;express&quot;: &quot;^5.2.1&quot;</code> to your <code>dependencies</code> in <code>package.json</code></li>
+<li>Creates / updates <code>package-lock.json</code> (exact version lock — don't edit manually)</li>
+</ol>
+<p><strong>Read it in code:</strong></p>
+<p><strong>Run:</strong> <code>node day-09/01-package-json.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 01-package-json.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+
+<span class="hljs-comment">// Read your package.json as raw text, then parse it into a JS object</span>
+<span class="hljs-keyword">const</span> raw = fs.readFileSync(__dirname + <span class="hljs-string">"/package.json"</span>, <span class="hljs-string">"utf8"</span>);
+<span class="hljs-keyword">const</span> pkg = <span class="hljs-built_in">JSON</span>.parse(raw); <span class="hljs-comment">// turns the string into an object</span>
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Name:"</span>, pkg.name);              <span class="hljs-comment">// string</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Version:"</span>, pkg.version);         <span class="hljs-comment">// string</span>
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Dependencies:"</span>, pkg.dependencies); <span class="hljs-comment">// object</span>
+</div></code></pre>
+<p>Or more simply, Node lets you <code>require()</code> JSON directly:</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> pkg = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./package.json"</span>); <span class="hljs-comment">// auto-parsed for you</span>
+<span class="hljs-built_in">console</span>.log(pkg.name); <span class="hljs-comment">// "day-09"</span>
+</div></code></pre>
+<hr>
+<h2 id="4-nodemodules">4. <code>node_modules/</code></h2>
+<p>When you run <code>npm install</code>, all packages go into a folder called <code>node_modules/</code>.</p>
+<p><strong>Run:</strong> <code>node day-09/03-node-modules.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 03-node-modules.js</span>
+<span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+
+<span class="hljs-keyword">const</span> packages = fs.readdirSync(
+  path.join(__dirname, <span class="hljs-string">"node_modules"</span>)
+).filter(<span class="hljs-function"><span class="hljs-params">n</span> =&gt;</span> !n.startsWith(<span class="hljs-string">"."</span>));
+
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Total packages:"</span>, packages.length);
+<span class="hljs-comment">// Even with only 1 install (express), you may see 60+ packages —</span>
+<span class="hljs-comment">// because express itself depends on other packages.</span>
+</div></code></pre>
+<p><strong>Important rules about <code>node_modules/</code>:</strong></p>
+<ul>
+<li>Never edit files inside it.</li>
+<li>Never commit it to git — add <code>node_modules/</code> to your <code>.gitignore</code>.</li>
+<li>To recreate it on a new machine: just run <code>npm install</code> and npm reads <code>package.json</code> to restore everything.</li>
+</ul>
+<hr>
+<h2 id="5-dependencies-and-the--version-symbol">5. Dependencies and the <code>^</code> Version Symbol</h2>
+<p>When you see <code>&quot;express&quot;: &quot;^5.2.1&quot;</code> in <code>package.json</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>^5.2.1</code></td>
+<td>Install 5.x.x — allow minor/patch updates, not major</td>
+</tr>
+<tr>
+<td><code>~5.2.1</code></td>
+<td>Install 5.2.x — allow only patch updates</td>
+</tr>
+<tr>
+<td><code>5.2.1</code></td>
+<td>Install exactly this version, nothing else</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Why does this matter?</strong> Major version changes (5 → 6) can break your code. The <code>^</code> is a safe default that gets bug fixes without breaking changes.</p>
+</blockquote>
+<hr>
+<h2 id="6-npm-scripts">6. npm Scripts</h2>
+<p>Scripts in <code>package.json</code> are command shortcuts. You run them with <code>npm run &lt;name&gt;</code>.</p>
+<p>Two special ones don't need <code>run</code>:</p>
+<ul>
+<li><code>npm start</code> (not <code>npm run start</code>)</li>
+<li><code>npm test</code> (not <code>npm run test</code>)</li>
+</ul>
+<p><strong>Run:</strong> <code>npm start</code> from inside <code>day-09/</code></p>
+<pre class="hljs"><code><div><span class="hljs-string">"scripts"</span>: {
+  <span class="hljs-attr">"start"</span>: <span class="hljs-string">"node 04-scripts.js"</span>,
+  <span class="hljs-attr">"read-pkg"</span>: <span class="hljs-string">"node 01-package-json.js"</span>
+}
+</div></code></pre>
+<pre class="hljs"><code><div>npm start          <span class="hljs-comment"># runs: node 04-scripts.js</span>
+npm run <span class="hljs-built_in">read</span>-pkg   <span class="hljs-comment"># runs: node 01-package-json.js</span>
+</div></code></pre>
+<p><strong>Run:</strong> <code>node day-09/04-scripts.js</code></p>
+<pre class="hljs"><code><div><span class="hljs-comment">// 04-scripts.js</span>
+<span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+app.get(<span class="hljs-string">"/"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">message</span>: <span class="hljs-string">"Started via npm start!"</span> });
+});
+
+app.listen(<span class="hljs-number">3000</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) </span>{
+  <span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Server on http://localhost:3000"</span>);
+});
+</div></code></pre>
+<hr>
+<h2 id="7-package-lockjson">7. <code>package-lock.json</code></h2>
+<p>When you run <code>npm install</code>, two files are created or updated:</p>
+<ul>
+<li><code>package.json</code> — your requirements (you control this)</li>
+<li><code>package-lock.json</code> — the exact resolved versions (npm controls this)</li>
+</ul>
+<p>You <strong>commit</strong> <code>package-lock.json</code> to git (unlike <code>node_modules/</code>). It ensures everyone on the team installs the exact same versions.</p>
+<hr>
+<h2 id="8-syntax-notes">8. Syntax Notes</h2>
+<pre class="hljs"><code><div><span class="hljs-comment">// require() a JSON file — Node parses it automatically into a JS object</span>
+<span class="hljs-keyword">const</span> pkg = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./package.json"</span>);
+pkg.name        <span class="hljs-comment">// string</span>
+pkg.version     <span class="hljs-comment">// string</span>
+pkg.dependencies  <span class="hljs-comment">// object  { "express": "^5.2.1" }</span>
+pkg.scripts     <span class="hljs-comment">// object  { "start": "node index.js" }</span>
+</div></code></pre>
+<pre class="hljs"><code><div>npm init -y                <span class="hljs-comment"># create package.json</span>
+npm install &lt;package&gt;      <span class="hljs-comment"># install a package, saves to dependencies</span>
+npm install                <span class="hljs-comment"># install everything listed in package.json</span>
+npm run &lt;script&gt;           <span class="hljs-comment"># run a script from package.json</span>
+npm start                  <span class="hljs-comment"># shorthand for npm run start</span>
+</div></code></pre>
+<hr>
+<h2 id="9-exercises">9. Exercises</h2>
+<p>Try these before looking at the solutions.</p>
+<p><strong>Exercise 1</strong><br>
+Log the <code>name</code>, <code>version</code>, and <code>description</code> from <code>package.json</code> using <code>require()</code>.</p>
+<p><strong>Exercise 2</strong><br>
+Count how many folders are in <code>node_modules/</code> and log the total.<br>
+Hint: <code>fs.readdirSync()</code> returns an array — use <code>.length</code>.</p>
+<p><strong>Exercise 3</strong><br>
+Add a new npm script called <code>&quot;greet&quot;</code> to <code>package.json</code>.<br>
+It should run: <code>node -e &quot;console.log('Hello from npm!')&quot;</code><br>
+Then test it with: <code>npm run greet</code><br>
+(This one is done in <code>package.json</code>, not a <code>.js</code> file.)</p>
+<p><strong>Exercise 4</strong><br>
+Create a tiny Express server with one route: <code>GET /info</code><br>
+It should return JSON like:</p>
+<pre class="hljs"><code><div>{ <span class="hljs-attr">"name"</span>: <span class="hljs-string">"day-09"</span>, <span class="hljs-attr">"version"</span>: <span class="hljs-string">"1.0.0"</span> }
+</div></code></pre>
+<p>Read those values from <code>package.json</code> — don't hardcode them.</p>
+<hr>
+<h2 id="10-solutions">10. Solutions</h2>
+<p>See <code>day-09/06-solutions.js</code> for working code.</p>
+<p><strong>Exercise 1:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> pkg = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./package.json"</span>);
+<span class="hljs-built_in">console</span>.log(pkg.name, pkg.version, pkg.description);
+</div></code></pre>
+<p><strong>Exercise 2:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">"fs"</span>);
+<span class="hljs-keyword">const</span> path = <span class="hljs-built_in">require</span>(<span class="hljs-string">"path"</span>);
+<span class="hljs-keyword">const</span> pkgs = fs.readdirSync(path.join(__dirname, <span class="hljs-string">"node_modules"</span>))
+               .filter(<span class="hljs-function"><span class="hljs-params">n</span> =&gt;</span> !n.startsWith(<span class="hljs-string">"."</span>));
+<span class="hljs-built_in">console</span>.log(<span class="hljs-string">"Total:"</span>, pkgs.length);
+</div></code></pre>
+<p><strong>Exercise 3 — in package.json:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-string">"scripts"</span>: {
+  <span class="hljs-attr">"greet"</span>: <span class="hljs-string">"node -e \"console.log('Hello from npm!')\""</span>
+}
+</div></code></pre>
+<p>Then: <code>npm run greet</code></p>
+<p><strong>Exercise 4:</strong></p>
+<pre class="hljs"><code><div><span class="hljs-keyword">const</span> express = <span class="hljs-built_in">require</span>(<span class="hljs-string">"express"</span>);
+<span class="hljs-keyword">const</span> pkg = <span class="hljs-built_in">require</span>(<span class="hljs-string">"./package.json"</span>);
+<span class="hljs-keyword">const</span> app = express();
+
+app.get(<span class="hljs-string">"/info"</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> (<span class="hljs-params">req, res</span>) </span>{
+  res.json({ <span class="hljs-attr">name</span>: pkg.name, <span class="hljs-attr">version</span>: pkg.version });
+});
+
+app.listen(<span class="hljs-number">3000</span>);
+</div></code></pre>
+<hr>
+<h2 id="11-recap">11. Recap</h2>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Key point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm</code></td>
+<td>Package manager that comes with Node</td>
+</tr>
+<tr>
+<td><code>npm init -y</code></td>
+<td>Creates <code>package.json</code></td>
+</tr>
+<tr>
+<td><code>npm install &lt;pkg&gt;</code></td>
+<td>Downloads a package + adds it to <code>dependencies</code></td>
+</tr>
+<tr>
+<td><code>node_modules/</code></td>
+<td>Where packages live — never commit this</td>
+</tr>
+<tr>
+<td><code>package-lock.json</code></td>
+<td>Exact version lock — do commit this</td>
+</tr>
+<tr>
+<td><code>require(&quot;./package.json&quot;)</code></td>
+<td>Loads JSON as a plain JS object</td>
+</tr>
+<tr>
+<td>npm scripts</td>
+<td>Shortcuts for commands, run with <code>npm run &lt;name&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>Next up — <strong>Day 10: Errors and Debugging</strong> — where you learn to read error messages, understand stack traces, and debug Node apps.</p>
+<hr>
+<h2 id="12-qa">12. Q&amp;A</h2>
+<p><em>Questions from this lesson will appear here.</em></p>
+
+</body>
+</html>
